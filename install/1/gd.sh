@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export PANEL_WORK
+PANEL_WORK=$(mktemp -d /var/tmp/panel-runtime.XXXXXXXX)
+trap 'rm -rf -- "$PANEL_WORK"' EXIT
+fetch() {
+    local path=$1 out=$2 checksum=$3
+    if [[ -n ${PANEL_ASSETS:-} ]]; then
+        cp -- "$PANEL_ASSETS/$path" "$out"
+    else
+        local base=${PANEL_MIRROR:-https://raw.githubusercontent.com/aoc116/panel/main}
+        [[ $base == https://* ]] || exit 2
+        curl --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 -fsSL --retry 2 "${base%/}/$path" -o "$out"
+    fi
+    [[ -s $out ]] || { echo "Empty $path" >&2; exit 1; }
+    printf '%s  %s\n' "$checksum" "$out" | sha256sum -c -
+    if [[ $path == *.sh ]]; then bash -n "$out"; fi
+}
+[[ $# == 2 && $1 =~ ^(install|uninstall)$ && $2 =~ ^(mariadb_|-Tengine)?[0-9]{1,4}(\.[0-9]{1,5}){0,3}$ ]] || exit 2
+mkdir -p /www/server
+exec 9>/www/server/.runtime.lock
+flock -w 180 9 || { echo "Another runtime task is busy" >&2; exit 1; }
+fetch install/common/lib.sh "$PANEL_WORK/lib.sh" dd2ac386053a1d1fee48539ac247a953f6167ca3713facb90598f31eb82eba33
+fetch install/common/runtime_fetch.py "$PANEL_WORK/runtime_fetch.py" 3d29d668b2615cd0171071ab0dce307114daac544a54c914594158ac20fd3d3e
+fetch install/common/gd.sh "$PANEL_WORK/gd.sh" c1940a4d74ea31e36f51f060e2f0b8bbc5da6c01a532da03d6113306c0c5f812
+bash "$PANEL_WORK/gd.sh" "$@"

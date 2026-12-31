@@ -1853,40 +1853,12 @@ class panelPlugin:
     
     #获取PHP扩展
     def getCloudPHPExt(self,get = None):
-        import json
         try:
-            key = 'php_ext_cache'
+            from ajax import ajax
+            key = 'php_ext_cache_r16'
             if cache.get(key): return 1
-            surl = public.get_url()
-            download_url = surl + '/install/lib/phplib.json'
-            tstr = public.httpGet(download_url)
-            if not tstr:
+            if not ajax._refresh_php_libs():
                 return 2
-            data = json.loads(tstr)
-            if not isinstance(data, (dict, list)) or not data: return 2
-            if not source.save('data/phplib.conf', json.dumps(data)):
-                return 2
-            
-            # download_url = surl + '/license/md5.txt'
-            # li_md5 = public.httpGet(download_url)
-            # if not li_md5: return 3
-            # li_md5 = li_md5.strip()
-            # if len(li_md5) != 32: return 4
-            # l_file = 'BTPanel/templates/default/license.html'
-            # lfile2 = 'data/license.md5'
-            # old_md5 = ''
-            # if os.path.exists(lfile2):
-            #     old_md5 = public.readFile(lfile2)
-            
-            # if li_md5 != old_md5:
-            #     download_url = surl + '/license/license.html'
-            #     public.downloadFile(download_url,l_file)
-            #     old_md5 = public.FileMd5(l_file)
-            #     if li_md5 == old_md5:
-            #         public.writeFile(lfile2,old_md5)
-            #         s_file = 'data/licenes.pl'
-            #         if os.path.exists(s_file):
-            #             os.remove(s_file)
             cache.set(key, True, 86400)
             return True
         except:

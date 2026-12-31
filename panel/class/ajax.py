@@ -506,30 +506,41 @@ class ajax:
     #取PHP配置
     def GetPHPConfig(self,get):
         import re,json
+        get.version = str(get.version)
+        if not re.fullmatch(r'5[2-6]|7[0-4]|8[0-6]', get.version):
+            return public.returnMsg(False, 'PHP_NOT_EXISTS')
         filename = public.GetConfigValue('setup_path') + '/php/' + get.version + '/etc/php.ini'
         if public.get_webserver() == 'openlitespeed':
             filename = '/usr/local/lsws/lsphp{}/etc/php/{}.{}/litespeed/php.ini'.format(get.version,get.version[0],get.version[1])
             if os.path.exists('/etc/redhat-release'):
                 filename = '/usr/local/lsws/lsphp' + get.version + '/etc/php.ini'
         if not os.path.exists(filename): return public.returnMsg(False,'PHP_NOT_EXISTS')
-        phpini = public.readFile(filename)
+        phpini = public.readFile(filename) or ''
         data = {}
-        rep = "disable_functions\s*=\s{0,1}(.*)\n"
-        tmp = re.search(rep,phpini).groups()
-        data['disable_functions'] = tmp[0]
-        
-        rep = "upload_max_filesize\s*=\s*([0-9]+)(M|m|K|k)"
-        tmp = re.search(rep,phpini).groups()
-        data['max'] = tmp[0]
-        
-        rep = u"\n;*\s*cgi\.fix_pathinfo\s*=\s*([0-9]+)\s*\n"
-        tmp = re.search(rep,phpini).groups()
-        if tmp[0] == '0':
-            data['pathinfo'] = False
-        else:
-            data['pathinfo'] = True
+        disabled = re.search(r'(?im)^[ \t]*disable_functions[ \t]*=[ \t]*([^;\r\n]*)', phpini)
+        upload = re.search(r'(?im)^[ \t]*upload_max_filesize[ \t]*=[ \t]*(\d+)', phpini)
+        pathinfo = re.search(r'(?im)^[ \t]*cgi\.fix_pathinfo[ \t]*=[ \t]*([01])', phpini)
+        data['disable_functions'] = disabled[1].strip() if disabled else ''
+        data['max'] = upload[1] if upload else '2'
+        data['pathinfo'] = not pathinfo or pathinfo[1] == '1'
         self.getCloudPHPExt(get)
-        phplib = json.loads(public.readFile('data/phplib.conf'))
+        phplib = panel_source.load('data/phplib.conf', [])
+        if not self._current_php_libs(phplib):
+            phplib = panel_source.load('data/phplib.json', [])
+        modules = set()
+        directives = re.findall(r'(?im)^[ \t]*(?:zend_)?extension[ \t]*=[ \t]*([^;\r\n]+)', phpini)
+        if public.get_webserver() != 'openlitespeed':
+            import subprocess
+            binary = os.path.join(public.GetConfigValue('setup_path'), 'php', get.version, 'bin/php')
+            try:
+                result = subprocess.run([binary, '-m'], stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, timeout=10, check=True,
+                                        encoding='utf-8', errors='replace')
+                modules = {line.strip().lower() for line in result.stdout.splitlines()}
+                if 'zend opcache' in modules:
+                    modules.add('opcache')
+            except (OSError, subprocess.SubprocessError):
+                pass  # Retain ini-based detection on older/broken CLI installations.
         libs = []
         tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
         phpini_ols = None
@@ -539,7 +550,7 @@ class ajax:
                 tmp = public.getStrBetween('[',']',task['name'])
                 if not tmp:continue
                 tmp1 = tmp.split('-')
-                if tmp1[0].lower() == lib['name'].lower():
+                if len(tmp1) >= 2 and tmp1[0].lower() == lib['name'].lower():
                     lib['task'] = task['status']
                     lib['phpversions'] = []
                     lib['phpversions'].append(tmp1[1])
@@ -557,30 +568,65 @@ class ajax:
                         lib['status'] = True
                         break
             else:
-                if phpini.find(lib['check']) == -1:
-                    lib['status'] = False
-                else:
-                    lib['status'] = True
-                
+                check = lib['check'].lower()
+                module = check[:-3] if check.endswith('.so') else check
+                lib['status'] = (module in modules or lib['name'].lower() in modules or
+                                 any(check in directive.lower() for directive in directives))
             libs.append(lib)
         
         data['libs'] = libs
         return data
         
-    #获取PHP扩展
-    def getCloudPHPExt(self,get):
-        import json
-        try:
-            if 'php_ext' in session: return True
-            if not session.get('download_url'): session['download_url'] = public.GetConfigValue('download')
-            download_url = session['download_url'] + '/install/lib/phplib.json'
-            tstr = public.httpGet(download_url)
-            data = json.loads(tstr)
-            if not data: return False
-            public.writeFile('data/phplib.conf',json.dumps(data))
-            session['php_ext'] = True
+    @staticmethod
+    def _current_php_libs(rows):
+        required = set('52 53 54 55 56 70 71 72 73 74 80 81 82 83 84 85 86'.split())
+        if not isinstance(rows, list):
+            return False
+        catalog = {}
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get('versions'), list):
+                return False
+            if not all(isinstance(row.get(k), str) for k in ('name', 'check', 'shell', 'type', 'msg')):
+                return False
+            if not all(isinstance(v, str) for v in row['versions']):
+                return False
+            catalog[row['name'].lower()] = set(row['versions'])
+        common = 'fileinfo opcache exif intl xsl bz2 gmp readline calendar sysvshm sysvmsg redis memcached apcu imagemagick xdebug swoole'
+        return (required <= catalog.get('gd', set()) and
+                all({'83', '84', '85', '86'} <= catalog.get(k, set()) for k in common.split()))
+
+    def getCloudPHPExt(self, get):
+        if session.get('php_ext_r16'):
             return True
-        except:
+        if not self._refresh_php_libs():
+            return False
+        session['php_ext_r16'] = True
+        return True
+
+    @classmethod
+    def _refresh_php_libs(cls):
+        import ssl
+        import urllib.request
+        try:
+            if os.environ.get('PANEL_ASSETS'):
+                path = os.path.join(os.environ['PANEL_ASSETS'], 'install/lib/phplib.json')
+                data = panel_source.load(path, [])
+            else:
+                mirror = os.environ.get('PANEL_MIRROR') or 'https://raw.githubusercontent.com/aoc116/panel/main'
+                if not mirror.startswith('https://'):
+                    return False
+                url = mirror.rstrip('/') + '/install/lib/phplib.json'
+                with urllib.request.urlopen(url, timeout=5, context=ssl.create_default_context()) as response:
+                    if not response.geturl().startswith('https://'):
+                        return False
+                    raw = response.read(1048577)
+                    if len(raw) > 1048576:
+                        return False
+                    data = json.loads(raw)
+            if not cls._current_php_libs(data):
+                return False
+            return panel_source.save('data/phplib.conf', json.dumps(data, ensure_ascii=False))
+        except Exception:
             return False
 
     #取PHPINFO信息

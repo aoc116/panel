@@ -17,6 +17,8 @@ def main():
     pins = {}
     for mode in range(5):
         folder = ROOT / 'install' / str(mode)
+        if not (folder / 'gd.sh').is_file() or (folder / 'gd.sh').is_symlink():
+            raise ValueError('Missing physical GD wrapper in ' + str(folder))
         for script in sorted(folder.glob('*.sh')):
             data = script.read_text(encoding='utf8')
             data, count = re.subn(

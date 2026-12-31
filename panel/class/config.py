@@ -514,109 +514,117 @@ class config:
         return public.returnMsg(True, 'SET_SUCCESS')
     
     
-    #取FPM设置
-    def getFpmConfig(self,get):
-        version = get.version
-        file = public.GetConfigValue('setup_path')+"/php/"+version+"/etc/php-fpm.conf"
-        conf = public.readFile(file)
+    _fpm_fields = {
+        'max_children': ('pm.max_children', '16'),
+        'start_servers': ('pm.start_servers', '2'),
+        'min_spare_servers': ('pm.min_spare_servers', '1'),
+        'max_spare_servers': ('pm.max_spare_servers', '4'),
+        'pm': ('pm', 'dynamic'),
+        'allowed': ('listen.allowed_clients', '127.0.0.1')
+    }
+
+    def _www_pool(self, version):
+        import glob
+        if not re.fullmatch(r'5[2-6]|7[0-4]|8[0-6]', version):
+            return None
+        folder = os.path.join(public.GetConfigValue('setup_path'), 'php', version, 'etc')
+        paths = [os.path.join(folder, 'php-fpm.conf')]
+        paths.extend(sorted(glob.glob(os.path.join(folder, 'php-fpm.d', '*.conf'))))
+        for path in paths:
+            text = public.readFile(path) or ''
+            match = re.search(r'(?ims)^[ \t]*\[www\][^\n]*(?:\n|$).*?(?=^[ \t]*\[|\Z)', text)
+            if match:
+                return path, text, match
+
+    @staticmethod
+    def _fpm_pattern(name):
+        return re.compile(r'^[ \t]*' + re.escape(name) + r'[ \t]*=[ \t]*([^;#\r\n]*)', re.M | re.I)
+
+    def getFpmConfig(self, get):
+        version = str(get.version)
+        pool = self._www_pool(version)
+        body = pool[2].group() if pool else ''
         data = {}
-        rep = r"\s*pm.max_children\s*=\s*([0-9]+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['max_children'] = tmp[0]
-        
-        rep = r"\s*pm.start_servers\s*=\s*([0-9]+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['start_servers'] = tmp[0]
-        
-        rep = r"\s*pm.min_spare_servers\s*=\s*([0-9]+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['min_spare_servers'] = tmp[0]
-        
-        rep = r"\s*pm.max_spare_servers \s*=\s*([0-9]+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['max_spare_servers'] = tmp[0]
-        
-        rep = r"\s*pm\s*=\s*(\w+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['pm'] = tmp[0]
-
-        rep = r"\s*listen.allowed_clients\s*=\s*([\w\.,/]+)\s*"
-        tmp = re.search(rep, conf).groups()
-        data['allowed'] = tmp[0]
-
-
-        data['unix'] = 'unix'
-        data['port'] = ''
-        data['bind'] = '/tmp/php-cgi-{}.sock'.format(version)
-        
-        fpm_address = public.get_fpm_address(version,True)
-        if not isinstance(fpm_address,str):
-            data['unix'] = 'tcp'
-            data['port'] = fpm_address[1]
-            data['bind'] = fpm_address[0]
-        
+        for field, (name, default) in self._fpm_fields.items():
+            matches = self._fpm_pattern(name).findall(body)
+            value = matches[-1].strip() if matches else ''
+            if field == 'pm' and value not in ('dynamic', 'static', 'ondemand'):
+                value = ''
+            if field not in ('pm', 'allowed') and not re.fullmatch(r'[0-9]+', value):
+                value = ''
+            data[field] = value or default
+        data.update(unix='unix', port='', bind='/tmp/php-cgi-{}.sock'.format(version))
+        listeners = self._fpm_pattern('listen').findall(body)
+        if listeners:
+            address = listeners[-1].strip()
+            if address.startswith('/'):
+                data['bind'] = address
+            else:
+                host, _, port = address.rpartition(':')
+                if re.fullmatch(r'[0-9]{1,5}', port):
+                    data.update(unix='tcp', bind=host or '127.0.0.1', port=int(port))
         return data
 
-
-    #设置
-    def setFpmConfig(self,get):
-        version = get.version
-        max_children = get.max_children
-        start_servers = get.start_servers
-        min_spare_servers = get.min_spare_servers
-        max_spare_servers = get.max_spare_servers
-        pm = get.pm
-        if not pm in ['static','dynamic','ondemand']:
-            return public.returnMsg(False,'错误的运行模式!')
-        file = public.GetConfigValue('setup_path')+"/php/"+version+"/etc/php-fpm.conf"
-        conf = public.readFile(file)
-        
-        rep = r"\s*pm.max_children\s*=\s*([0-9]+)\s*"
-        conf = re.sub(rep, "\npm.max_children = "+max_children, conf)
-        
-        rep = r"\s*pm.start_servers\s*=\s*([0-9]+)\s*"
-        conf = re.sub(rep, "\npm.start_servers = "+start_servers, conf)
-        
-        rep = r"\s*pm.min_spare_servers\s*=\s*([0-9]+)\s*"
-        conf = re.sub(rep, "\npm.min_spare_servers = "+min_spare_servers, conf)
-        
-        rep = r"\s*pm.max_spare_servers \s*=\s*([0-9]+)\s*"
-        conf = re.sub(rep, "\npm.max_spare_servers = "+max_spare_servers+"\n", conf)
-        
-        rep = r"\s*pm\s*=\s*(\w+)\s*"
-        conf = re.sub(rep, "\npm = "+pm+"\n", conf)
-        if pm == 'ondemand':
-            if conf.find('listen.backlog = -1') != -1:
-                rep = r"\s*listen\.backlog\s*=\s*([0-9-]+)\s*"
-                conf = re.sub(rep, "\nlisten.backlog = 8192\n", conf)
-
+    def setFpmConfig(self, get):
+        import ipaddress
+        version = str(get.version)
+        pool = self._www_pool(version)
+        if not pool:
+            return public.returnMsg(False, '未找到 PHP-FPM 的 [www] 配置段')
+        path, text, match = pool
+        body = match.group()
+        current = self.getFpmConfig(get)
+        values = {}
+        for field, (name, default) in self._fpm_fields.items():
+            value = str(getattr(get, field, current[field]) or default)
+            if field == 'pm':
+                if value not in ('dynamic', 'static', 'ondemand'):
+                    return public.returnMsg(False, '错误的运行模式!')
+            elif field == 'allowed':
+                if not re.fullmatch(r'[a-fA-F0-9:., ]+', value):
+                    return public.returnMsg(False, '请检查 IP 白名单')
+                try:
+                    value = ','.join(str(ipaddress.ip_address(ip.strip())) for ip in value.split(','))
+                except ValueError:
+                    return public.returnMsg(False, '请检查 IP 白名单')
+            elif not re.fullmatch(r'[1-9][0-9]{0,8}', value):
+                return public.returnMsg(False, '进程数量必须是正整数')
+            values[name] = value
+        if values['pm'] == 'dynamic':
+            counts = [int(values['pm.' + field]) for field in
+                      ('min_spare_servers', 'start_servers', 'max_spare_servers', 'max_children')]
+            if counts != sorted(counts):
+                return public.returnMsg(False, '请检查空闲、初始及最大进程数的大小关系')
+        if values['pm'] == 'ondemand' and '-1' in [v.strip() for v in self._fpm_pattern('listen.backlog').findall(body)]:
+            values['listen.backlog'] = '8192'
         if get.listen == 'unix':
-            listen = '/tmp/php-cgi-{}.sock'.format(version)
+            values['listen'] = '/tmp/php-cgi-{}.sock'.format(version)
         else:
-            default_listen = '127.0.0.1:10{}1'.format(version)
-            if 'bind_port' in get:
-                if get.bind_port.find('sock') != -1:
-                    listen = default_listen
-                else:
-                    listen = get.bind_port
-            else:
-                listen = default_listen
-            
-
-        rep = r'\s*listen\s*=\s*.+\s*'
-        conf = re.sub(rep, "\nlisten = "+listen+"\n", conf)
-
-        if 'allowed' in get:
-            if not get.allowed: get.allowed = '127.0.0.1'
-            rep = r"\s*listen.allowed_clients\s*=\s*([\w\.,/]+)\s*"
-            conf = re.sub(rep, "\nlisten.allowed_clients = "+get.allowed+"\n", conf)
-
-        public.writeFile(file,conf)
+            target = getattr(get, 'bind_port', '')
+            if not target or 'sock' in target:
+                target = '127.0.0.1:10{}1'.format(version)
+            tcp = re.fullmatch(r'(?:(\[[0-9a-fA-F:]+\]|[0-9.]+):)?([0-9]{1,5})', target)
+            if not tcp or not 1 <= int(tcp[2]) <= 65535:
+                return public.returnMsg(False, '请检查 TCP 监听地址和端口')
+            if tcp[1]:
+                try:
+                    ipaddress.ip_address(tcp[1].strip('[]'))
+                except ValueError:
+                    return public.returnMsg(False, '请检查 TCP 监听地址')
+            values['listen'] = target
+        for name, value in values.items():
+            line = name + ' = ' + value
+            body, hits = self._fpm_pattern(name).subn(lambda m: line, body)
+            if not hits:
+                body = body.rstrip('\r\n') + '\n' + line + '\n'
+        if not public.writeFile(path, text[:match.start()] + body + text[match.end():]):
+            return public.returnMsg(False, '无法写入 PHP-FPM 配置文件')
         public.phpReload(version)
         public.sync_php_address(version)
-        public.WriteLog("TYPE_PHP",'PHP_CHILDREN', (version,max_children,start_servers,min_spare_servers,max_spare_servers))
+        public.WriteLog('TYPE_PHP', 'PHP_CHILDREN', (version, values['pm.max_children'],
+                        values['pm.start_servers'], values['pm.min_spare_servers'], values['pm.max_spare_servers']))
         return public.returnMsg(True, 'SET_SUCCESS')
-    
+
     #同步时间
     def syncDate(self,get):
         import subprocess

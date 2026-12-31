@@ -122,8 +122,17 @@ args=(--prefix="$prefix" --with-config-file-path="$prefix/etc" --with-config-fil
     --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd)
 if ((v <= 80)); then args+=(--without-pear --disable-phpdbg); fi
 if (( v >= 53 )); then args+=(--enable-fpm --with-fpm-user=www --with-fpm-group=www); fi
+# The bundled GD is not replaceable by a second shared module.
+if ((v >= 70)) && ! pkg-config --exists libwebp; then
+    if [[ $pm == apt-get ]]; then
+        apt_run install libwebp-dev || echo 'WebP headers unavailable' >&2
+    else
+        "$pm" install -y libwebp-devel || echo 'WebP headers unavailable' >&2
+    fi
+fi
 if (( v >= 74 )); then
     args+=(--enable-gd --with-jpeg --with-freetype)
+    if pkg-config --exists libwebp; then args+=(--with-webp); fi
     if pkg-config --atleast-version=0.11 libzip && ! pkg-config --exact-version=1.3.1 libzip && ! pkg-config --exact-version=1.7.0 libzip; then
         args+=(--with-zip)
     else
@@ -135,6 +144,7 @@ if (( v >= 74 )); then
     fi
 else
     args+=(--with-gd --with-jpeg-dir=/usr --enable-zip --without-libzip)
+    if ((v >= 70)) && pkg-config --exists libwebp; then args+=(--with-webp-dir=/usr); fi
     if [[ ! -x /usr/bin/xml2-config ]] && pkg-config --exists libxml-2.0; then
         mkdir -p "$d/xml2/bin"
         cat > "$d/xml2/bin/xml2-config" <<'XMLCONFIG'
@@ -184,6 +194,7 @@ listen = $sock
 listen.owner = www
 listen.group = www
 listen.mode = 0660
+listen.allowed_clients = 127.0.0.1
 pm.status_path = /phpfpm_${v}_status
 pm = dynamic
 pm.max_children = 16
