@@ -1,9 +1,9 @@
 {
-  "version": "7.7.1",
-  "uptime": 1798731064,
-  "updateMsg": "恢复首页一键更新，支持全量包校验、自动备份和失败回滚。",
+  "version": "7.7.2",
+  "uptime": 1798736319,
+  "updateMsg": "新增 MySQL/MariaDB 32-64GB、64-128GB、128-256GB 大内存优化方案（预留同机 Redis/PHP 内存余量）。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "a962978bdf6d18159f2e426e286212ac578829e10526729a35930f21699ed5cb",
+  "sha256": "4c0d740100c0c3bb454e4ee8f3c75b35735e353fb8c550793c1d4baf0013763b",
   "is_beta": 0,
   "force": false
 }

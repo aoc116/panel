@@ -15,17 +15,15 @@ import panel_upgrade as upgrade
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--message', help='本次更新说明，默认保留 version.json 中的说明')
+    parser.add_argument('--message', help='覆盖默认更新说明',
+                        default='新增 MySQL/MariaDB 32-64GB、64-128GB、128-256GB 大内存优化方案（预留同机 Redis/PHP 内存余量）。')
     args = parser.parse_args()
     dest = ROOT / 'version.json'
-    message = args.message
-    if message is None and dest.exists():
-        message = json.loads(dest.read_bytes()).get('updateMsg')
     package = ROOT / 'install/src/panel6.zip'
     with package.open('rb') as fp:
         blob = fp.read(upgrade.LIMIT + 1)
     version = upgrade.code_version((ROOT / 'panel' / upgrade.COMMON).read_bytes())
-    info = dict(version=version, uptime=int(time.time()), updateMsg=message or '面板更新 ' + version,
+    info = dict(version=version, uptime=int(time.time()), updateMsg=args.message or '面板更新 ' + version,
                 downUrl=upgrade.source.FULL_PACKAGE_URL, sha256=hashlib.sha256(blob).hexdigest(),
                 is_beta=0, force=False)
     raw = (json.dumps(info, ensure_ascii=False, indent=2) + '\n').encode('utf-8')

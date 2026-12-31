@@ -1380,7 +1380,7 @@ var soft = {
                       var query_cache_size = bt.format_size(rdata.mem.query_cache_size, false, 0, 'MB')
                       var tmp_table_size = bt.format_size(rdata.mem.tmp_table_size, false, 0, 'MB')
                       var innodb_buffer_pool_size = bt.format_size(rdata.mem.innodb_buffer_pool_size, false, 0, 'MB')
-                      var innodb_additional_mem_pool_size = bt.format_size(rdata.mem.innodb_additional_mem_pool_size, false, 0, 'MB')
+                      var innodb_additional_mem_pool_size = Number(bt.format_size(rdata.mem.innodb_additional_mem_pool_size || 0, false, 0, 'MB')) || 0
                       var innodb_log_buffer_size = bt.format_size(rdata.mem.innodb_log_buffer_size, false, 0, 'MB')
   
                       var sort_buffer_size = bt.format_size(rdata.mem.sort_buffer_size, false, 0, 'MB')
@@ -1478,6 +1478,60 @@ var soft = {
                                   table_open_cache: 2048,
                                   max_connections: 500
                               }
+                          },
+                          '6': {
+                              title: '32-64GB', data: {
+                                  key_buffer_size: 1024,
+                                  query_cache_size: 0,
+                                  tmp_table_size: 1024,
+                                  innodb_buffer_pool_size: 12288,
+                                  innodb_log_buffer_size: 64,
+                                  sort_buffer_size: 2048,
+                                  read_buffer_size: 2048,
+                                  read_rnd_buffer_size: 1024,
+                                  join_buffer_size: 2048,
+                                  thread_stack: 512,
+                                  binlog_cache_size: 256,
+                                  thread_cache_size: 256,
+                                  table_open_cache: 4096,
+                                  max_connections: 800
+                              }
+                          },
+                          '7': {
+                              title: '64-128GB', data: {
+                                  key_buffer_size: 2048,
+                                  query_cache_size: 0,
+                                  tmp_table_size: 1024,
+                                  innodb_buffer_pool_size: 24576,
+                                  innodb_log_buffer_size: 64,
+                                  sort_buffer_size: 2048,
+                                  read_buffer_size: 2048,
+                                  read_rnd_buffer_size: 1024,
+                                  join_buffer_size: 2048,
+                                  thread_stack: 512,
+                                  binlog_cache_size: 256,
+                                  thread_cache_size: 384,
+                                  table_open_cache: 6144,
+                                  max_connections: 1200
+                              }
+                          },
+                          '8': {
+                              title: '128-256GB', data: {
+                                  key_buffer_size: 4096,
+                                  query_cache_size: 0,
+                                  tmp_table_size: 2048,
+                                  innodb_buffer_pool_size: 49152,
+                                  innodb_log_buffer_size: 128,
+                                  sort_buffer_size: 2048,
+                                  read_buffer_size: 2048,
+                                  read_rnd_buffer_size: 1024,
+                                  join_buffer_size: 2048,
+                                  thread_stack: 512,
+                                  binlog_cache_size: 256,
+                                  thread_cache_size: 512,
+                                  table_open_cache: 8192,
+                                  max_connections: 2000
+                              }
                           }
   
                       }
@@ -1491,14 +1545,15 @@ var soft = {
                                       title: lan.soft.mysql_set_msg, name: 'mysql_set', type: 'select', items: mysql_arrs, callback: function (item) {
                                           if (item.val() > 0) {
                                               var data = mysql_select[item.val()].data;
-                                              for (var key in data) $('.' + key).val(data[key]);
-                                              if (!data.query_cache_size) data['query_cache_size'] = 0;
-                                              $("input[name='max_connections']").trigger('change')
-  
+                                              var form = $('.tab-db-status');
+                                              Object.keys(data).forEach(function (key) {
+                                                  form.find('input[name="' + key + '"]').val(data[key]);
+                                              });
+                                              form.find('input[name="max_connections"]').trigger('change');
                                           }
                                       }
                                   },
-                                  { title: lan.soft.mysql_set_maxmem, name: 'memSize', width: '70px', disabled: true, value: memSize.toFixed(2), ps: 'MB' }
+                                  { title: lan.soft.mysql_set_maxmem, name: 'memSize', width: '110px', disabled: true, value: memSize.toFixed(2), ps: 'MB' }
                               ]
                           },
                           { title: 'key_buffer_size', type: 'number', name: 'key_buffer_size', width: '70px', value: key_buffer_size, ps: 'MB, <font>' + lan.soft.mysql_set_key_buffer_size + '</font>' },
