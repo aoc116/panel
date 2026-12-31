@@ -8,6 +8,7 @@ import threading
 import time
 import re
 import uuid
+import secrets
 
 if not os.name in ['nt']:
     os.chdir('/www/server/panel')
@@ -16,9 +17,25 @@ if not 'class/' in sys.path:
 
 from flask import Config, Flask, session, render_template, send_file, request, redirect, g, make_response, \
     render_template_string, abort,stream_with_context, Response as Resp
-from cachelib import SimpleCache
 from werkzeug.wrappers import Response
-from flask_session import Session
+
+# BT-Panel puts class/ first. Its bundled Flask-Session 0.3.0 silently
+# selects NullSessionInterface for "cachelib". Use the pyenv packages.
+def _load_session_packages():
+    panel_class = os.path.realpath('class')
+    original = sys.path[:]
+    try:
+        sys.path[:] = [p for p in original if os.path.realpath(p) != panel_class]
+        import cachelib
+        import flask_session
+        for package in (cachelib, flask_session):
+            if os.path.realpath(package.__file__).startswith(panel_class + os.sep):
+                raise RuntimeError('Bundled session package already loaded: ' + package.__file__)
+        return cachelib.SimpleCache, flask_session.Session
+    finally:
+        sys.path[:] = original
+
+SimpleCache, Session = _load_session_packages()
 from flask_compress import Compress
 from functools import wraps
 
@@ -63,11 +80,14 @@ if os.path.exists(basic_auth_conf):
         pass
 
 # 初始化SESSION服务
-app.secret_key = uuid.UUID(int=uuid.getnode()).hex[-12:]
+# SimpleCache and its signing key share the lifetime of the panel process.
+app.secret_key = secrets.token_hex(32)
 local_ip = None
 my_terms = {}
 if sys.version_info >= (3, 10):
     app.config['SESSION_TYPE'] = 'cachelib'
+    # public.get_session_id expects 64 characters: 36 for SID + 28 for signature.
+    app.config['SESSION_ID_LENGTH'] = 27
     app.config['SESSION_CACHELIB'] = SimpleCache(1000, 86400)
 else:
     app.config['SESSION_MEMCACHED'] = SimpleCache(1000, 86400)
@@ -75,7 +95,7 @@ else:
 app.config['SESSION_PERMANENT'] = True
 app.config['SESSION_USE_SIGNER'] = True
 app.config['SESSION_KEY_PREFIX'] = 'BT_:'
-app.config['SESSION_COOKIE_NAME'] = public.md5(app.secret_key)
+app.config['SESSION_COOKIE_NAME'] = public.md5(uuid.UUID(int=uuid.getnode()).hex[-12:])
 app.config['PERMANENT_SESSION_LIFETIME'] = 86400 * 30
 if app.config['SSL']:
     app.config['SESSION_COOKIE_SAMESITE'] = 'None'
@@ -83,6 +103,9 @@ if app.config['SSL']:
 else:
     app.config['SESSION_COOKIE_SAMESITE'] = None
 Session(app)
+if not app.secret_key or type(app.session_interface).__name__ == 'NullSessionInterface':
+    raise RuntimeError('Session backend unavailable: {} ({})'.format(
+        app.config['SESSION_TYPE'], sys.modules['flask_session'].__file__))
 
 import common
 
@@ -994,8 +1017,7 @@ if route_path[0] != '/': route_path = '/' + route_path
 
 
 @app.route('/login', methods=method_all)
-@app.route(route_path, methods=method_all)
-@app.route(route_path + '/', methods=method_all)
+@app.route(route_path, methods=method_all, strict_slashes=False)
 def login():
     # 面板登录接口
     if os.path.exists('install.pl'): return redirect('/install')
@@ -1007,10 +1029,13 @@ def login():
     if request.method == method_post[0]:
         v_list = ['username', 'password', 'code', 'vcode', 'cdn_url']
         for v in v_list:
+            # get_input merges query and form. Validate one form value only.
+            if v in request.args or len(request.form.getlist(v)) > 1:
+                return public.returnJson(False, '登录参数不能通过 URL 传递或重复提交'), json_header
             pv = request.form.get(v, '').strip()
             if v == 'cdn_url':
                 if len(pv) > 32: return public.returnMsg(False, '错误的参数长度!'), json_header
-                if not re.match(r"^[\w\.-]+$", pv): public.returnJson(False, '错误的参数格式'), json_header
+                if pv and not re.fullmatch(r"[\w.-]+", pv): return public.returnJson(False, '错误的参数格式'), json_header
                 continue
 
             if not pv: continue
@@ -1061,7 +1086,7 @@ def login():
             referer = request.headers.get('Referer', 'err')
             referer_tmp = referer.split('/')
             referer_path = referer_tmp[-1]
-            if referer_path == '':
+            if referer_path == '' and len(referer_tmp) > 1:
                 referer_path = referer_tmp[-2]
             if route_path != '/' + referer_path:
                 return render_template('autherr.html')
