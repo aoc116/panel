@@ -1783,7 +1783,7 @@ done
             echoMsg['msg'] = self.GetLastLine(tempFile, 20)
             echoMsg['isDownload'] = False
 
-        echoMsg['task'] = public.M('tasks').where("status!=?", ('1',)).field(
+        echoMsg['task'] = public.M('tasks').where("status IN (?,?)", ('0', '-1')).field(
             'id,status,name,type').order("id asc").select()
         return echoMsg
 

@@ -1005,7 +1005,7 @@ def getCpuType():
 
 #检查是否允许重启
 def IsRestart():
-    num  = M('tasks').where('status!=?',('1',)).count()
+    num  = M('tasks').where("status IN (?,?)", ('0', '-1')).count()
     if num > 0: return False
     return True
 
