@@ -16,5 +16,5 @@ fetch() {
     printf '%s  %s\n' "$checksum" "$out" | sha256sum -c -
     if [[ $path == *.sh ]]; then bash -n "$out"; fi
 }
-fetch install/common/lib.sh "$PANEL_WORK/lib.sh" 79b018ed5fda2cf8ad333c125b439462ffcd61020411e666e965cf5da16dca38
+fetch install/common/lib.sh "$PANEL_WORK/lib.sh" cd0ca55cf786d2413936ff93c1c2d10a363615f3e1f0cddd3855c70fbf4d0122
 bash "$PANEL_WORK/lib.sh" "$@"

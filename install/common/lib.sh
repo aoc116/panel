@@ -211,7 +211,7 @@ publish() {
     if [[ -n $svc && -e /etc/init.d/$svc && ! -d $prefix ]]; then
         die "Existing system service /etc/init.d/$svc is not managed by the panel"
     fi
-    if [[ -n $svc && -x /etc/init.d/$svc ]]; then "/etc/init.d/$svc" stop; fi
+    if [[ -n $svc && -x /etc/init.d/$svc ]]; then "/etc/init.d/$svc" stop || true; fi
     if [[ -d $prefix ]]; then
         for path in "$@"; do
             if [[ -e $prefix/$path ]]; then
