@@ -16,7 +16,7 @@ import panel_upgrade as upgrade
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--message', help='覆盖默认更新说明',
-                        default='新增 MySQL/MariaDB 32-64GB、64-128GB、128-256GB 大内存优化方案（预留同机 Redis/PHP 内存余量）。')
+                        default='Nginx/Tengine 补齐 OpenResty Lua 模块（兼容网站监控报表与 WAF），并修复 CentOS 8 编译 PHP 8.4+ 链接报错。')
     args = parser.parse_args()
     dest = ROOT / 'version.json'
     package = ROOT / 'install/src/panel6.zip'

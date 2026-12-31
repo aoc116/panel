@@ -171,7 +171,16 @@ if (( v < 70 )); then args+=(--with-mysql=mysqlnd); fi
 if (( v == 52 )); then
     args=(--prefix="$prefix" --with-config-file-path="$prefix/etc" --enable-fastcgi --enable-mbstring --with-zlib --disable-libxml --disable-dom --disable-simplexml --disable-xml --disable-xmlreader --disable-xmlwriter --without-pear)
 fi
-CFLAGS="$cflags" ./configure "${args[@]}"
+if (( v >= 84 )); then
+    # The attribute probe compiles but does not test IFUNC pointer equality
+    # when linking a non-PIE CLI/FPM. Use Zend's portable dispatch instead.
+    ax_cv_have_func_attribute_ifunc=no CFLAGS="$cflags" ./configure "${args[@]}"
+    if grep -Eq '^#define[[:space:]]+HAVE_FUNC_ATTRIBUTE_IFUNC[[:space:]]+1' main/php_config.h; then
+        die 'PHP configure ignored the IFUNC override'
+    fi
+else
+    CFLAGS="$cflags" ./configure "${args[@]}"
+fi
 # GD may add a system include directory ahead of bundled Oniguruma.
 if ((v < 74)) && [[ -f ext/mbstring/oniguruma/oniguruma.h ]]; then
     sed -i 's|^INCLUDES = |INCLUDES = -I$(top_srcdir)/ext/mbstring/oniguruma |' Makefile

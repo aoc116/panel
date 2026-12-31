@@ -1,9 +1,9 @@
 {
-  "version": "7.7.2",
-  "uptime": 1798736319,
-  "updateMsg": "新增 MySQL/MariaDB 32-64GB、64-128GB、128-256GB 大内存优化方案（预留同机 Redis/PHP 内存余量）。",
+  "version": "7.7.3",
+  "uptime": 1798746590,
+  "updateMsg": "Nginx/Tengine 补齐 OpenResty Lua 模块（兼容网站监控报表与 WAF），并修复 CentOS 8 编译 PHP 8.4+ 链接报错。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "4c0d740100c0c3bb454e4ee8f3c75b35735e353fb8c550793c1d4baf0013763b",
+  "sha256": "3691b52aa78a2965db010b02694b867d36a34594d3e21fc3ffcbf235c8c4f33f",
   "is_beta": 0,
   "force": false
 }
