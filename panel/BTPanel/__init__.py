@@ -43,6 +43,21 @@ from functools import wraps
 cache = SimpleCache()
 import public
 
+
+def _send_file_compat(file_or_path, **kwargs):
+    """Prefer modern Flask keywords, including on versions accepting both."""
+    import inspect
+    params = inspect.signature(send_file).parameters
+    for modern, legacy in (('max_age', 'cache_timeout'),
+                           ('download_name', 'attachment_filename'),
+                           ('etag', 'add_etags')):
+        if modern in params and legacy in kwargs:
+            kwargs.setdefault(modern, kwargs.pop(legacy))
+        elif modern not in params and legacy in params and modern in kwargs:
+            kwargs.setdefault(legacy, kwargs.pop(modern))
+    return send_file(file_or_path, **kwargs)
+
+
 # 初始化Flask应用
 app = Flask(__name__, template_folder="templates/{}".format(public.GetConfigValue('template')))
 Compress(app)
@@ -895,7 +910,7 @@ def ssl(pdata=None):
         import base64
         result = toObject.download_cert(get)
         fp = BytesIO(base64.b64decode(result['data']))
-        return send_file(fp, download_name=result['filename'], as_attachment=True, mimetype='application/zip')
+        return _send_file_compat(fp, download_name=result['filename'], as_attachment=True, mimetype='application/zip')
     result = publicObject(toObject, defs, get.action, get)
     return result
 
@@ -981,12 +996,9 @@ def download():
         mimetype = "application/octet-stream"
         extName = filename.split('.')[-1]
         if extName in ['png', 'gif', 'jpeg', 'jpg']: mimetype = None
-        return send_file(filename, mimetype=mimetype,
-                         as_attachment=True,
-                         etag=True,
-                         conditional=True,
-                         download_name=os.path.basename(filename),
-                         max_age=0)
+        return _send_file_compat(
+            filename, mimetype=mimetype, as_attachment=True,
+            etag=True, conditional=True, download_name=os.path.basename(filename), max_age=0)
 
 
 @app.route('/cloud', methods=method_get)
@@ -1182,7 +1194,9 @@ def code():
     cache.set("codeStr", public.md5("".join(codeImage[1]).lower()), 180)
     cache.set("codeOut", 1, 0.1)
     out.seek(0)
-    return send_file(out, mimetype='image/png', max_age=0)
+    response = _send_file_compat(out, mimetype='image/png', max_age=0)
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
 
 
 @app.route('/down/<token>', methods=method_all)
@@ -1258,10 +1272,9 @@ def down(token=None, fname=None):
             mimetype = "application/octet-stream"
             extName = filename.split('.')[-1]
             if extName in ['png', 'gif', 'jpeg', 'jpg']: mimetype = None
-            return send_file(filename, mimetype=mimetype,
-                             as_attachment=True,
-                             download_name=os.path.basename(filename),
-                             max_age=0)
+            return _send_file_compat(
+                filename, mimetype=mimetype, as_attachment=True,
+                download_name=os.path.basename(filename), max_age=0)
     except:
         return abort(404)
 
@@ -1317,7 +1330,7 @@ def send_favicon():
     # 图标
     s_file = '/www/server/panel/BTPanel/static/favicon.ico'
     if not os.path.exists(s_file): return abort(404)
-    return send_file(s_file, conditional=True, etag=True)
+    return _send_file_compat(s_file, conditional=True, etag=True)
 
 
 @app.route('/service_status', methods=method_get)
@@ -1375,7 +1388,7 @@ def panel_other(name=None, fun=None, stype=None):
         if not re.match(r"^[\w\./-]+$", s_file): return abort(404)
         if not public.path_safe_check(s_file): return abort(404)
         if not os.path.exists(s_file): return abort(404)
-        return send_file(s_file, conditional=True, etag=True)
+        return _send_file_compat(s_file, conditional=True, etag=True)
 
     # 准备参数
     if not args: args = get_input()
@@ -1527,9 +1540,9 @@ def proxy_rspamd_requests(path):
         headers[h] = request.headers[h]
     if request.method == "GET":
         if re.search("\.(js|css)$",path):
-            return send_file('/usr/share/rspamd/www/rspamd/'+path,conditional=True,etag=True)
+            return _send_file_compat('/usr/share/rspamd/www/rspamd/'+path,conditional=True,etag=True)
         if path == "/":
-            return send_file('/usr/share/rspamd/www/rspamd/',conditional=True,etag=True)
+            return _send_file_compat('/usr/share/rspamd/www/rspamd/',conditional=True,etag=True)
         url = "http://127.0.0.1:11334/rspamd/" + path + suffix
         for i in ['stat','auth','neighbours','list_extractors','list_transforms','graph','maps','actions','symbols','history','errors','check_selector','saveactions','savesymbols','getmap']:
             if i in path:
