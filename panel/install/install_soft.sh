@@ -4,17 +4,17 @@ set -Eeuo pipefail
 name=${3,,}
 [[ $4 =~ ^(mariadb_|-Tengine)?[0-9]{1,4}(\.[0-9]{1,5}){0,3}$ ]] || exit 2
 case "$name" in
-    nginx) sha=30da651117a67a13129a9d913beb6b531e38e4deeccbd4f5e29afd921b9d289a ;;
-    apache) sha=c08f9deec2c32914923cc9670865f87b3449898282fcd7571988757e8aa5395a ;;
-    httpd) sha=d6ce94c0299a548985e69cd8cc00f15e3a75524fe2fb9fbe9d2b41c992916545 ;;
-    mysql) sha=27c2580305846f44c57598b4be17d4227f45ae4aaada665a8241d0eed22a277a ;;
-    mariadb) sha=283a9c0668c71d665c0382a7f3aaee2645799157b9cc095171bc7c4fd2fbbc41 ;;
-    php) sha=5375f0bcd0a380c6e11c39933615dc108bbbc2ec2079a4b93ccd9bbbec7b5b4f ;;
-    pureftpd) sha=3fa8b11654fa1a4b7c4dd805a4ba1806f3f2a00b65462daf13a34764e6963270 ;;
-    pure-ftpd) sha=0099ff2895e81b3ff85647044818a1acf8d689e6fa5b7a1e74cb39a89c99bf27 ;;
-    phpmyadmin) sha=a4a86091ae3bdaa3d7857380139440646997cfd447f1f0109bc71f784a3297cf ;;
-    redis) sha=97fb6c1351beffb30e9bfb8c9468eb55038c07142bc1eed1dd10f4858158cef0 ;;
-    memcached) sha=7552c3d9f609852c1641d53d5ebaabbcdc2365767f7aab1f68a00a5b19af3971 ;;
+    nginx) sha=1f8b29f538afb8bef7266f67a066949391f1ce67633d168a13d21fd4557f6db3 ;;
+    apache) sha=1212e6019f95b30080c7d3fde3716d3bd1d60972fecd956e2a8c29ad3d0041d7 ;;
+    httpd) sha=3cbcfccfabdb91bfb44c46cc373b8ff8f79d084d68773e9e05ee30f10a3e7592 ;;
+    mysql) sha=ad42c65c59117f3b18bfc256fba043c0e8748226961085b6809d7fe1848ee23d ;;
+    mariadb) sha=0efe4759af0d3b0e99dc74b56351322fc43c5b4667e08c07a4bcaafaf4792341 ;;
+    php) sha=05e65f451c8284c0238869b07953a98a96c86761547994153e86ef6a03116582 ;;
+    pureftpd) sha=1a01ba592dd22839e832a69e7cf6b223d14358cee0352646e9ed005de74d35d4 ;;
+    pure-ftpd) sha=6c605cf0b8f71588f73055ec1a820a4664415116638791f6c6ecb8794f6e2318 ;;
+    phpmyadmin) sha=f54924de7c1390e8525d42568656c00df024cf6bcc45faa58e6350ba3585d80b ;;
+    redis) sha=2315f2fe41abeda87ad6d388fb750cc72e2a942762228df97d685818f5effc05 ;;
+    memcached) sha=421926a9135438b052899f055362e6d10b8e81c5f91f633f74d93a224639a305 ;;
     *) echo "Unsupported runtime: $name" >&2; exit 2 ;;
 esac
 if [[ $1 == 1 || $1 == 4 ]]; then

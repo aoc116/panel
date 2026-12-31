@@ -44,6 +44,7 @@ except BlockingIOError: sys.exit(1)' "$file"; then continue; fi
 deps() {
     detect
     local -a packages=()
+    local optional_repo=
     if [[ $pm == apt-get ]]; then
         packages=(build-essential pkg-config libssl-dev zlib1g-dev ca-certificates curl tar gzip xz-utils bzip2 util-linux)
         case $1 in
@@ -51,7 +52,7 @@ deps() {
                 case $2 in 1.18*|1.20*) packages+=(libpcre3-dev);; esac ;;
             apache|httpd) packages+=(libapr1-dev libaprutil1-dev libexpat1-dev libpcre2-dev)
                 if [[ $2 == 2.2* ]]; then packages+=(libpcre3-dev); fi ;;
-            php) packages+=(libxml2-dev libcurl4-openssl-dev libsqlite3-dev libonig-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libxslt1-dev libreadline-dev libicu-dev libbz2-dev libssl-dev autoconf bison re2c) ;;
+            php) packages+=(perl patch libxml2-dev libcurl4-openssl-dev libsqlite3-dev libonig-dev libzip-dev libpng-dev libjpeg-dev libfreetype6-dev libxslt1-dev libreadline-dev libicu-dev libbz2-dev libssl-dev autoconf bison re2c) ;;
             mysql|mariadb) packages+=(cmake bison libncurses-dev libaio-dev libtirpc-dev libnuma-dev libevent-dev liblz4-dev libzstd-dev libboost-dev libreadline-dev rpcsvc-proto) ;;
             memcached) packages+=(libevent-dev) ;;
         esac
@@ -64,8 +65,7 @@ deps() {
             nginx) case $2 in 1.18*|1.20*) packages+=(pcre-devel);; *) packages+=(pcre2-devel);; esac ;;
             apache|httpd) packages+=(apr-devel apr-util-devel expat-devel)
                 if [[ $major == 7 || $2 == 2.2* ]]; then packages+=(pcre-devel); else packages+=(pcre2-devel); fi ;;
-            php) packages+=(libxml2-devel libcurl-devel sqlite-devel libpng-devel libjpeg-turbo-devel freetype-devel libxslt-devel readline-devel libicu-devel bzip2-devel autoconf bison)
-                if [[ $major != 7 ]]; then packages+=(oniguruma-devel); fi ;;
+            php) packages+=(patch perl-core libxml2-devel libcurl-devel sqlite-devel libpng-devel libjpeg-turbo-devel freetype-devel autoconf bison) ;;
             mysql|mariadb) packages+=(bison ncurses-devel libaio-devel libtirpc-devel numactl-devel libevent-devel boost-devel readline-devel)
                 if [[ $major == 7 ]]; then packages+=(cmake3); else packages+=(cmake rpcgen); fi ;;
             memcached) packages+=(libevent-devel) ;;
@@ -75,12 +75,28 @@ deps() {
             local repo
             for repo in crb powertools "codeready-builder-for-rhel-$major-$(uname -m)-rpms"; do
                 if dnf -q repolist --all | awk '{print $1}' | grep -Fx "$repo" >/dev/null; then
-                    packages+=("--enablerepo=$repo")
+                    if [[ $1 == php ]]; then
+                        optional_repo="--enablerepo=$repo"
+                    else
+                        packages+=("--enablerepo=$repo")
+                    fi
                     break
                 fi
             done
         fi
         "$pm" install -y "${packages[@]}"
+        if [[ $1 == php ]]; then
+            if ! perl -MIPC::Cmd -e 1 2>/dev/null; then
+                "$pm" install -y perl-IPC-Cmd
+            fi
+            local feature
+            for feature in oniguruma libzip; do
+                if pkg-config --exists "$feature"; then continue; fi
+                if ! "$pm" install -y ${optional_repo:+"$optional_repo"} "${feature}-devel"; then
+                    echo "Optional ${feature}-devel not available. PHP will use the detected features." >&2
+                fi
+            done
+        fi
     fi
     account www
     mkdir -p "$S" /www/{wwwlogs,wwwroot} "$P"/vhost/{nginx,apache}

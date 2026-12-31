@@ -5,20 +5,167 @@ if [[ $2 =~ ^([578])\.([0-9])\.[0-9]+$ ]]; then v=${BASH_REMATCH[1]}${BASH_REMAT
 [[ $v =~ ^(5[2-6]|7[0-4]|8[0-6])$ ]] || die 'invalid PHP version'
 pkg=php svc=php-fpm-$v prefix=$S/php/$v
 prepare "$@"
+# Keep compatibility sources in PANEL_ASSETS[/runtimes] for offline installs.
+compat_source() {
+    local file=$1 sum=$2 url=$3 base
+    shift 3
+    if [[ -n ${PANEL_ASSETS:-} ]]; then
+        for base in "$PANEL_ASSETS" "$PANEL_ASSETS/runtimes" "$PANEL_ASSETS/runtimes-2026.12"; do
+            if [[ -f $base/$file ]]; then
+                cp -- "$base/$file" "$d/$file"
+                break
+            fi
+        done
+        [[ -s $d/$file ]] || die "Missing offline asset: $file"
+    else
+        local -a opts=(--proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 300 -fsSL --retry 2)
+        if ! curl "${opts[@]}" "$url" -o "$d/$file"; then
+            [[ $# == 1 ]] || die "Download failed: $file"
+            curl "${opts[@]}" "$1" -o "$d/$file"
+        fi
+    fi
+    printf '%s  %s\n' "$sum" "$d/$file" | sha256sum -c - || die "SHA256 mismatch: $file"
+}
+
+ssl11=$S/php/openssl11
+build_ssl11() (
+    mkdir -p "$S/php"
+    exec 8>"$S/php/.openssl11.lock"
+    flock -w 900 8 || die 'Timed out waiting for OpenSSL 1.1 build'
+    if [[ -f $ssl11/lib/libssl.so.1.1 ]]; then
+        echo "Reusing $ssl11"
+        exit 0
+    fi
+    local file=openssl-1.1.1w.tar.gz src=$d/openssl-src image=$d/openssl-image
+    compat_source "$file" cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8 \
+        "https://www.openssl.org/source/$file" \
+        "https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/$file"
+    mkdir "$src" "$image"
+    tar --no-same-owner --no-same-permissions -xf "$d/$file" --strip-components=1 -C "$src"
+    cd "$src"
+    ./config --prefix="$ssl11" --openssldir="$ssl11/ssl" --libdir=lib shared no-tests
+    make -j"$J"
+    make DESTDIR="$image" install_sw
+    local tree=$image$ssl11 ca
+    [[ -s $tree/lib/libssl.so.1.1 && -s $tree/lib/libcrypto.so.1.1 && -s $tree/lib/pkgconfig/openssl.pc ]] ||
+        die 'Incomplete OpenSSL build'
+    mkdir -p "$tree/ssl"
+    install -m644 apps/openssl.cnf "$tree/ssl/openssl.cnf"
+    for ca in /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem; do
+        if [[ -s $ca ]]; then ln -s "$ca" "$tree/ssl/cert.pem"; break; fi
+    done
+    if [[ -e $ssl11 ]]; then die "Incomplete existing OpenSSL tree: $ssl11"; fi
+    mv -T "$tree" "$ssl11"
+)
+
+private_ssl=0
+openssl_arg=--with-openssl
+cflags="-O2 -fcommon"
+if ((v <= 80)); then
+    # Probe the positive option: GCC silently ignores unknown -Wno-* options.
+    for warning in incompatible-pointer-types implicit-function-declaration implicit-int; do
+        if "${CC:-cc}" -Werror "-W$warning" -x c -c /dev/null -o /dev/null >/dev/null 2>&1; then
+            cflags+=" -Wno-$warning"
+        fi
+    done
+    openssl_version=$(pkg-config --modversion openssl 2>/dev/null || openssl version | awk '{print $2}')
+    if [[ $openssl_version =~ ^([0-9]+)\. ]] && (( BASH_REMATCH[1] >= 3 )); then
+        build_ssl11
+        private_ssl=1
+        export PKG_CONFIG_PATH="$ssl11/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+        export OPENSSL_CFLAGS="-I$ssl11/include"
+        export OPENSSL_LIBS="-L$ssl11/lib -lssl -lcrypto"
+        export CPPFLAGS="$OPENSSL_CFLAGS ${CPPFLAGS:-}"
+        export LDFLAGS="-L$ssl11/lib -Wl,-rpath,$ssl11/lib ${LDFLAGS:-}"
+        openssl_arg=--with-openssl=$ssl11
+        openssl_version=$(pkg-config --modversion openssl)
+        [[ $openssl_version == 1.1.1w ]] || die 'Incorrect private OpenSSL metadata'
+    fi
+    if [[ $v == 56 && $openssl_version == 1.1.* ]]; then
+        # Upstream PHP 5.6 still uses pre-1.1, non-opaque OpenSSL structures.
+        file=php-5.6-support-openssl-1.1.0.patch
+        compat_source "$file" 507bb74b2612328cdf5e59b964645a49d0f9367add001ecd698e0fd0d4445421 \
+            "https://raw.githubusercontent.com/php-build/php-build/cb5619326f7de596ff9884305f3ed7a873053fa6/share/php-build/patches/$file"
+        patch -p1 --batch --forward --fuzz=0 < "$d/$file"
+    fi
+    if pkg-config --atleast-version=2.12 libxml-2.0; then
+        # libxml2 2.12 made structured errors read-only and split header dependencies.
+        "$PY" - <<'PYXML'
+from pathlib import Path
+p = Path('ext/libxml/libxml.c')
+s = p.read_bytes()
+s = s.replace(b'#include <libxml/parser.h>',
+              b'#include <libxml/parser.h>\n#include <libxml/xmlIO.h>\n#include <libxml/globals.h>', 1)
+for prefix in (b'_php_list_set_error_structure(', b'php_libxml_structured_error_handler(void *userData, '):
+    s = s.replace(prefix+b'xmlErrorPtr error', prefix+b'const xmlError *error')
+i = s.find(b'error = xmlGetLastError();')
+if i >= 0:
+    j = s.rfind(b'xmlErrorPtr error;', 0, i)
+    if j >= 0:
+        s = s[:j] + s[j:].replace(b'xmlErrorPtr error;', b'const xmlError *error;', 1)
+p.write_bytes(s)
+PYXML
+    fi
+fi
+
+curl_arg=--with-curl
+if ((v >= 53 && v < 74)) && [[ ! -f /usr/include/curl/easy.h ]]; then
+    curl_inc=$(pkg-config --variable=includedir libcurl 2>/dev/null || :)
+    if [[ -n $curl_inc && -f $curl_inc/curl/easy.h ]]; then
+        mkdir -p "$d/curl/include"
+        ln -s "$curl_inc/curl" "$d/curl/include/curl"
+        curl_arg=--with-curl=$d/curl
+    fi
+fi
 args=(--prefix="$prefix" --with-config-file-path="$prefix/etc" --with-config-file-scan-dir="$prefix/etc/conf.d"
-    --enable-mbstring --enable-bcmath --enable-sockets --with-zlib --with-curl --with-openssl --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd)
+    --enable-mbstring --enable-bcmath --enable-sockets --with-zlib "$curl_arg" "$openssl_arg"
+    --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd)
+if ((v <= 80)); then args+=(--without-pear --disable-phpdbg); fi
 if (( v >= 53 )); then args+=(--enable-fpm --with-fpm-user=www --with-fpm-group=www); fi
 if (( v >= 74 )); then
     args+=(--enable-gd --with-jpeg --with-freetype)
-    if pkg-config --atleast-version=0.11 libzip; then args+=(--with-zip); fi
+    if pkg-config --atleast-version=0.11 libzip && ! pkg-config --exact-version=1.3.1 libzip && ! pkg-config --exact-version=1.7.0 libzip; then
+        args+=(--with-zip)
+    else
+        echo 'No compatible libzip development files, skipping ZIP extension' >&2
+    fi
+    if ! pkg-config --exists oniguruma; then
+        echo 'oniguruma-devel unavailable, keeping mbstring without mbregex' >&2
+        args+=(--disable-mbregex)
+    fi
 else
-    args+=(--with-gd --with-jpeg-dir=/usr --with-freetype-dir=/usr --enable-zip)
+    args+=(--with-gd --with-jpeg-dir=/usr --enable-zip --without-libzip)
+    if [[ ! -x /usr/bin/xml2-config ]] && pkg-config --exists libxml-2.0; then
+        mkdir -p "$d/xml2/bin"
+        cat > "$d/xml2/bin/xml2-config" <<'XMLCONFIG'
+#!/bin/sh
+if [ "$1" = --version ]; then set -- --modversion; fi
+exec pkg-config "$@" libxml-2.0
+XMLCONFIG
+        chmod 755 "$d/xml2/bin/xml2-config"
+        args+=(--with-libxml-dir="$d/xml2")
+    fi
+    if command -v freetype-config >/dev/null; then
+        args+=(--with-freetype-dir="$(dirname "$(dirname "$(command -v freetype-config)")")")
+    elif pkg-config --exists freetype2; then
+        mkdir -p "$d/freetype/bin"
+        cat > "$d/freetype/bin/freetype-config" <<'FREETYPE'
+#!/bin/sh
+exec pkg-config "$@" freetype2
+FREETYPE
+        chmod 755 "$d/freetype/bin/freetype-config"
+        args+=(--with-freetype-dir="$d/freetype")
+    fi
 fi
 if (( v < 70 )); then args+=(--with-mysql=mysqlnd); fi
 if (( v == 52 )); then
     args=(--prefix="$prefix" --with-config-file-path="$prefix/etc" --enable-fastcgi --enable-mbstring --with-zlib --disable-libxml --disable-dom --disable-simplexml --disable-xml --disable-xmlreader --disable-xmlwriter --without-pear)
 fi
-CFLAGS="-O2 -fcommon" ./configure "${args[@]}"
+CFLAGS="$cflags" ./configure "${args[@]}"
+# GD may add a system include directory ahead of bundled Oniguruma.
+if ((v < 74)) && [[ -f ext/mbstring/oniguruma/oniguruma.h ]]; then
+    sed -i 's|^INCLUDES = |INCLUDES = -I$(top_srcdir)/ext/mbstring/oniguruma |' Makefile
+fi
 make -j"$J"
 make INSTALL_ROOT="$d/image" install
 mkdir -p "$stage"/{etc/conf.d,var/run,var/log}
@@ -44,9 +191,31 @@ pm.start_servers = 2
 pm.min_spare_servers = 1
 pm.max_spare_servers = 4
 EOF
+# Validate staged binaries without inheriting a loader workaround from the build.
+# The system libcurl can load libssl.so.3 alongside PHP's libssl.so.1.1.
+env -u LD_LIBRARY_PATH "$stage/bin/php" -n -m
 if ((v != 52)); then
-    "$stage/sbin/php-fpm" -v
-    "$stage/bin/php" -n -v
+    env -u LD_LIBRARY_PATH "$stage/sbin/php-fpm" -n -v
+    env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
+        echo PHP_VERSION, " ", OPENSSL_VERSION_TEXT, "\n";
+        if (!extension_loaded("openssl") || !extension_loaded("curl")) exit(1);
+        $handle = curl_init();
+        if (!$handle || !openssl_get_md_methods()) exit(1);
+        $curl = curl_version();
+        echo "libcurl TLS: ", $curl["ssl_version"], "\n";
+        if (PHP_VERSION_ID < 80000) curl_close($handle);
+    '
+    if ((private_ssl)); then
+        for binary in "$stage/bin/php" "$stage/sbin/php-fpm"; do
+            linked=$(env -u LD_LIBRARY_PATH ldd "$binary")
+            for so in libssl.so.1.1 libcrypto.so.1.1; do
+                [[ $linked == *"$so => $ssl11/lib/$so "* ]] || die "$binary did not load $ssl11/lib/$so"
+            done
+        done
+        env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
+            exit(strpos(OPENSSL_VERSION_TEXT, "OpenSSL 1.1.1w ") === 0 ? 0 : 1);
+        '
+    fi
 fi
 # A failed first start must not leave an empty PHP root suppressing recommendations.
 cleanup_php() {
