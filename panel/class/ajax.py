@@ -102,14 +102,14 @@ class ajax:
     
     def GetTaskCount(self,get):
         #取任务数量
-        return public.M('tasks').where("status!=?",('1',)).count()
+        return public.M('tasks').where("status IN (?,?)",('0','-1')).count()
     
     def GetSoftList(self,get):
         #取软件列表
         import json,os
         tmp = public.readFile('data/softList.conf')
         data = json.loads(tmp)
-        tasks = public.M('tasks').where("status!=?",('1',)).field('status,name').select()
+        tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
         for i in range(len(data)):
             data[i]['check'] = public.GetConfigValue('root_path')+'/'+data[i]['check']
             for n in range(len(data[i]['versions'])):
@@ -122,7 +122,7 @@ class ajax:
                     if data[i]['name'] == 'PHP': 
                         if tmp1[0].lower() == data[i]['name'].lower() and tmp1[1] == data[i]['versions'][n]['version']: isTask = task['status'];
                     else:
-                        if tmp1[0].lower() == data[i]['name'].lower(): isTask = task['status']
+                        if tmp1[0].lower() == data[i]['name'].lower().replace('pure-ftpd', 'pureftpd'): isTask = task['status']
                 
                 #检查安装状态
                 if data[i]['name'] == 'PHP': 
@@ -539,7 +539,7 @@ class ajax:
         self.getCloudPHPExt(get)
         phplib = json.loads(public.readFile('data/phplib.conf'))
         libs = []
-        tasks = public.M('tasks').where("status!=?",('1',)).field('status,name').select()
+        tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
         phpini_ols = None
         for lib in phplib:
             lib['task'] = '1'
@@ -955,7 +955,7 @@ class ajax:
 
     #获取memcached状态
     def GetMemcachedStatus(self,get):
-        import socket
+        import socket, re
         conf = public.readFile('/etc/init.d/memcached')
         result = {}
         result['bind'] = re.search('IP=(.+)',conf).groups()[0]
@@ -982,6 +982,16 @@ class ajax:
     #设置memcached缓存大小
     def SetMemcachedCache(self,get):
         import re
+        import re, ipaddress
+        try:
+            get.ip = str(ipaddress.ip_address(get.ip))
+            for field in ('port', 'maxconn', 'cachesize'):
+                value = int(getattr(get, field))
+                if not 1 <= value <= 65535:
+                    raise ValueError()
+                setattr(get, field, str(value))
+        except (ValueError, TypeError, AttributeError):
+            return public.returnMsg(False, '参数错误')
         confFile = '/etc/init.d/memcached'
         conf = public.readFile(confFile)
         conf = re.sub('IP=.+','IP='+get.ip,conf)
@@ -1002,7 +1012,7 @@ class ajax:
             password = ' -a ' + password[0]
         else:
             password = ''
-        data = public.ExecShell('/www/server/redis/src/redis-cli -p ' + port + password + ' info')[0];
+        data = public.ExecShell('/www/server/redis/bin/redis-cli -p ' + port + password + ' info')[0];
         res = [
                'tcp_port',
                'uptime_in_days',    #已运行天数

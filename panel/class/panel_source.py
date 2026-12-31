@@ -115,11 +115,37 @@ def catalog(path):
     return obj
 
 
+def recommended(local):
+    seed = catalog(os.path.join(os.path.dirname(__file__), 'runtime_recommend.json'))
+    if not seed:
+        return local
+    if not local:
+        return seed
+    known = {row['name']: row for row in seed['list']}
+    for row in local['list']:
+        if row.get('type') != 5 or row['name'] not in known:
+            continue
+        template = known.pop(row['name'])
+        if row['name'] in ('redis', 'memcached'):
+            row.update(template)
+        else:
+            current = {v.get('m_version'): v for v in row.get('versions', []) if isinstance(v, dict)}
+            for v in template['versions']:
+                old = current.get(v['m_version'], {})
+                patch = old.get('version', '')
+                if isinstance(patch, str) and re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){0,2}', patch):
+                    if tuple(map(int, patch.split('.'))) > tuple(map(int, v['version'].split('.'))):
+                        v['version'] = patch
+            row['versions'] = template['versions']
+    local['list'].extend(known.values())
+    return local
+
+
 def merge(local, remote):
     # Only version identifiers cross the network trust boundary.
     result = copy.deepcopy(local)
     templates = {x['name']: x for x in result['list']
-                 if x['type'] == 5 and x['name'] in ('php', 'mysql', 'nginx')}
+                 if x['type'] == 5 and x['name'] in ('php', 'mysql', 'nginx', 'apache', 'pureftpd', 'phpmyadmin', 'redis', 'memcached')}
     seen = set()
     if not isinstance(remote, dict) or not isinstance(remote.get('list'), list):
         raise ValueError('list')
@@ -141,7 +167,7 @@ def merge(local, remote):
             pattern = {'php': r'[0-9]{1,2}\.[0-9]{1,2}',
                        'mysql': r'(?:mariadb_)?[0-9]{1,2}\.[0-9]{1,2}|AliSQL',
                        'nginx': r'(?:-Tengine)?[0-9]{1,2}\.[0-9]{1,2}(?:\.gmssl)?'}
-            if (not re.fullmatch(pattern[name], major) or major in updated
+            if (not re.fullmatch(pattern.get(name, r'[0-9]{1,2}\.[0-9]{1,2}'), major) or major in updated
                     or not re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){0,2}', patch)):
                 raise ValueError('version')
             entry = dict(originals.get(major, target['versions'][0]))

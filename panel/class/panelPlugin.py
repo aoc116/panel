@@ -2,6 +2,8 @@
 
 import public,os,sys,json,time,psutil,py_compile,re
 import panel_source as source
+import shlex
+import subprocess
 from BTPanel import session,cache
 if sys.version_info[0] == 3: from importlib import reload
 class mget: pass
@@ -126,6 +128,7 @@ class panelPlugin:
     def install_plugin(self,get):
         if not self.check_sys_write(): return public.returnMsg(False,'<a style="color:red;">错误：检测到系统关键目录不可写!</a><br>1、如果安装了[系统加固]，请先关闭<br><br>2、如果安装了云锁，请关闭[系统加固]功能<br>3、如果安装了安全狗，请关闭[系统防护]功能<br>4、如果使用了其它安全软件，请先卸载<br>')
         if not 'sName' in get: return public.returnMsg(False,'请指定软件名称!')
+        if get.sName == 'pure-ftpd': get.sName = 'pureftpd'
         pluginInfo = self.get_soft_find(get.sName)
         p_node = '/www/server/panel/install/public.sh'
         if os.path.exists(p_node):
@@ -139,7 +142,7 @@ class panelPlugin:
             for versionInfo in pluginInfo['versions']:
                 if versionInfo['m_version'] != get.version: continue
                 if not 'type' in get: get.type = '0'
-                if int(get.type) > 4: get.type = '0'
+                if str(get.type) not in ('0', '1', '2', '3', '4'): get.type = '0'
                 if get.type == '0':
                     if not self.check_cpu_limit(versionInfo['cpu_limit']): return public.returnMsg(False,'至少需要[%d]个CPU核心才能安装' % versionInfo['cpu_limit'])
                     if not self.check_mem_limit(versionInfo['mem_limit']): return public.returnMsg(False,'至少需要[%dMB]内存才能安装' % versionInfo['mem_limit'])
@@ -198,6 +201,12 @@ class panelPlugin:
         return True
         
 
+    @staticmethod
+    def runtime_command(mode, action, name, version):
+        args = [str(mode), action, name.lower(), str(version)]
+        return 'cd /www/server/panel/install && /bin/bash install_soft.sh ' + ' '.join(
+            shlex.quote(arg) for arg in args)
+
     #异步安装
     def install_async(self,pluginInfo,get):            
         mtype = 'install'
@@ -206,17 +215,10 @@ class panelPlugin:
             mtype = 'update'
             mmsg = 'upgrade'
         if not 'type' in get: get.type = '0'
-        if int(get.type) > 4: get.type = '0'
-        if get.sName == 'nginx': 
+        if str(get.type) not in ('0', '1', '2', '3', '4'): get.type = '0'
+        if get.sName == 'nginx':
             if get.version == '1.8': return public.returnMsg(False,'Nginx 1.8.1版本过旧,不再提供支持，请选择其它版本!')
         if get.sName.find('php-') != -1: get.sName = get.sName.split('-')[0]
-        ols_execstr = ""
-        if "php" == get.sName and os.path.exists('/usr/local/lsws/bin/lswsctrl'):
-            ols_sName = 'php-ols'
-            ols_version = get.version.replace('.','')
-            ols_execstr = " &> /tmp/panelExec.log && /bin/bash install_soft.sh {} {} " + ols_sName + " " + ols_version
-        php_path = '/www/server/php'
-        if not os.path.exists(php_path): os.makedirs(php_path)
         apacheVersion='false'
         if public.get_webserver() == 'apache':
             apacheVersion = public.readFile('/www/server/apache/version.pl')
@@ -227,11 +229,9 @@ class panelPlugin:
                 get.type = '3'
             else:
                 get.type = '4'
-        if ols_execstr:
-            ols_execstr = ols_execstr.format(get.type,mtype)
-        execstr = "cd /www/server/panel/install && /bin/bash install_soft.sh {} {} {} {} {}".format(get.type,mtype,get.sName,get.version,ols_execstr)
-        if get.sName == "phpmyadmin":
-            execstr += "&> /tmp/panelExec.log && sleep 1 && /usr/local/lsws/bin/lswsctrl restart"
+        execstr = self.runtime_command(get.type, mtype, get.sName, get.version)
+        if get.sName == "phpmyadmin" and os.access('/usr/local/lsws/bin/lswsctrl', os.X_OK):
+            execstr += " && /usr/local/lsws/bin/lswsctrl restart"
         public.M('tasks').add('id,name,type,status,addtime,execstr',(None, mmsg + '['+get.sName+'-'+get.version+']','execshell','0',time.strftime('%Y-%m-%d %H:%M:%S'),execstr))
         cache.delete('install_task')
         public.writeFile('/tmp/panelTask.pl','True')
@@ -269,14 +269,15 @@ class panelPlugin:
             get.sName = get.sName.lower()
             if get.sName.find('php-') != -1:
                 get.sName = get.sName.split('-')[0]
-            execstr = "cd /www/server/panel/install && /bin/bash install_soft.sh "+get.type+" uninstall " + get.sName.lower() + " "+ get.version.replace('.','')
-            public.ExecShell(execstr)
+            cmd = self.runtime_command(get.type, 'uninstall', get.sName, get.version)
+            if subprocess.call(['/bin/bash', '-c', cmd]):
+                return public.returnMsg(False, '卸载失败，请检查安装日志')
             public.WriteLog('TYPE_SETUP','PLUGIN_UNINSTALL',(get.sName,get.version))
             return public.returnMsg(True,"PLUGIN_UNINSTALL")
 
     def _runtime_list(self, force=False):
         local = source.catalog(source.CACHE)
-        base = local or source.catalog(source.SEED)
+        base = source.recommended(local or source.catalog(source.SEED))
         if not base:
             return {'list': [], 'type': [], 'pro': -1, 'ltd': -1, 'unavailable': True}, False
         if force and not os.path.exists('data/not_network.pl'):
@@ -505,7 +506,8 @@ class panelPlugin:
     #检查是否正在安装
     def check_setup_task(self,sName):
         if not self.__tasks:
-            self.__tasks = public.M('tasks').where("status!=?",('1',)).field('status,name').select()
+            self.__tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
+        version = None
         if sName.find('php-') != -1: 
             tmp = sName.split('-')
             sName = tmp[0]
@@ -517,7 +519,7 @@ class panelPlugin:
             tmp1 = tmpt.split('-')
             name1 = tmp1[0].lower()
             if sName == 'php':
-                if name1 != sName or tmp1[1] != version: continue
+                if name1 != sName or (version and tmp1[1:] != [version]): continue
                 isTask = task['status']
             else:
                 if name1 == 'pure': name1 = 'pure-ftpd'
@@ -954,8 +956,8 @@ class panelPlugin:
                     'pureftpd':"cat /www/server/pure-ftpd/version.pl",
                     'phpmyadmin':"cat /www/server/phpmyadmin/version.pl",
                     'tomcat':"/www/server/tomcat/bin/version.sh|grep version|awk '{print $4}'|cut -f2 -d'/'",
-                    'memcached':"/usr/local/memcached/bin/memcached -V|awk '{print $2}'",
-                    'redis':"/www/server/redis/src/redis-server -v|awk '{print $3}'|cut -f2 -d'='",
+                    'memcached':"/www/server/memcached/bin/memcached -V|awk '{print $2}'",
+                    'redis':"/www/server/redis/bin/redis-server -v|awk '{print $3}'|cut -f2 -d'='",
                     'openlitespeed': "cat /usr/local/lsws/VERSION",
                     'gitlab':'echo "8.8.5"'
                 }
@@ -1276,8 +1278,6 @@ class panelPlugin:
             return public.returnMsg(False,'PLUGIN_INSTALL_ERR')
         else:
             import db,time
-            path = '/www/server/php'
-            if not os.path.exists(path): public.ExecShell("mkdir -p " + path)
             issue = public.readFile('/etc/issue')
             if session['server_os']['x'] != 'RHEL': get.type = '3'
             
@@ -1294,7 +1294,7 @@ class panelPlugin:
                 if get.upgrade:
                     mtype = 'update'
                     mmsg = 'upgrade'
-            execstr = "cd /www/server/panel/install && /bin/bash install_soft.sh " + get.type + " "+mtype+" " + get.name + " "+ get.version;
+            execstr = self.runtime_command(get.type, mtype, get.name, get.version)
             sql = db.Sql()
             if hasattr(get,'id'):
                 id = get.id
@@ -1338,8 +1338,9 @@ class panelPlugin:
             issue = public.readFile('/etc/issue')
             if session['server_os']['x'] != 'RHEL': get.type = '3'
             public.writeFile('/var/bt_setupPath.conf',public.GetConfigValue('root_path'))
-            execstr = "cd /www/server/panel/install && /bin/bash install_soft.sh "+get.type+" uninstall " + get.name.lower() + " "+ get.version.replace('.','')
-            public.ExecShell(execstr)
+            cmd = self.runtime_command(get.type, 'uninstall', get.name, get.version)
+            if subprocess.call(['/bin/bash', '-c', cmd]):
+                return public.returnMsg(False, '卸载失败，请检查安装日志')
             public.WriteLog('TYPE_SETUP','PLUGIN_UNINSTALL',(get.name,get.version))
             return public.returnMsg(True,"PLUGIN_UNINSTALL")
     
@@ -1421,7 +1422,7 @@ class panelPlugin:
                 arr[i]['config'] = os.path.exists(arr[i]['path'] + '/index.html')
             else:
                 arr[i]['path'] = '/www/server/' + arr[i]['name'].replace('_soft','')
-        arr.append(public.M('tasks').where("status!=?",('1',)).count())
+        arr.append(public.M('tasks').where("status IN (?,?)",('0','-1')).count())
         
         
         result['data'] = arr
@@ -1460,7 +1461,7 @@ class panelPlugin:
         if os.path.exists(path): v1 = public.readFile(path).strip()
         if name == 'nginx': v1 = v1.replace('1.10', '1.12')
         if not self.__tasks:
-            self.__tasks = public.M('tasks').where("status!=?",('1',)).field('status,name').select()
+            self.__tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
         isStatus = 0
         versArr = vers.split(',')
         for v in versArr:
@@ -1490,7 +1491,7 @@ class panelPlugin:
                             isStatus += 1
             #处理任务标记
             if not self.__tasks:
-                self.__tasks = public.M('tasks').where("status!=?",('1',)).field('status,name').select()
+                self.__tasks = public.M('tasks').where("status IN (?,?)",('0','-1')).field('status,name').select()
             isTask = '1'
             for task in self.__tasks:
                 tmpt = public.getStrBetween('[',']',task['name'])
@@ -1595,7 +1596,8 @@ class panelPlugin:
                 if versions[i]['status']: versions[i]['run'] = status
         elif name == 'pure-ftpd':
              for i in range(len(versions)):
-                pidf = '/var/run/pure-ftpd.pid'
+                pidf = '/www/server/pure-ftpd/pure-ftpd.pid'
+                if not os.path.exists(pidf): pidf = '/var/run/pure-ftpd.pid'
                 if os.path.exists(pidf):
                     pid = public.readFile(pidf)
                     versions[i]['run'] = self.checkProcess(pid)
@@ -1604,13 +1606,15 @@ class panelPlugin:
                 if versions[i]['status']: versions[i] = self.getPHPMyAdminStatus()
         elif name == 'redis':
             for i in range(len(versions)):
-                pidf = '/var/run/redis_6379.pid'
+                pidf = '/www/server/redis/data/redis.pid'
+                if not os.path.exists(pidf): pidf = '/var/run/redis_6379.pid'
                 if os.path.exists(pidf):
                     pid = public.readFile(pidf)
                     versions[i]['run'] = self.checkProcess(pid)
         elif name == 'memcached':
             for i in range(len(versions)):
-                pidf = '/var/run/memcached.pid'
+                pidf = '/www/server/memcached/run/memcached.pid'
+                if not os.path.exists(pidf): pidf = '/var/run/memcached.pid'
                 if os.path.exists(pidf):
                     pid = public.readFile(pidf)
                     versions[i]['run'] = self.checkProcess(pid)
@@ -1624,10 +1628,11 @@ class panelPlugin:
         import re
         tmp = {}
         setupPath = '/www/server'
-        configFile = setupPath + '/nginx/conf/nginx.conf'
+        configFile = setupPath + '/panel/vhost/nginx/phpmyadmin.conf'
+        if not os.path.isfile(configFile): configFile = setupPath + '/nginx/conf/nginx.conf'
         pauth = False
         pstatus = False
-        phpversion = "54"
+        phpversion = "84"
         phpport = '888'
         if os.path.exists(configFile):
             conf = public.readFile(configFile)
@@ -1639,8 +1644,7 @@ class panelPlugin:
             if conf.find('AUTH_START') != -1: pauth = True
             if conf.find(setupPath + '/stop') == -1: pstatus = True
             configFile = setupPath + '/nginx/conf/enable-php.conf'
-            if not os.path.exists(configFile): public.writeFile(configFile,public.readFile(setupPath + '/nginx/conf/enable-php-54.conf'))
-            conf = public.readFile(configFile)
+            conf = public.readFile(configFile) or ''
             rep = r"php-cgi-([0-9]+)\.sock"
             rtmp = re.search(rep,conf)
             if rtmp:
@@ -1652,10 +1656,10 @@ class panelPlugin:
                     phpversion = rtmp[0]
                 else:
                     rep = r"php-cgi.*\.sock"
-                    public.writeFile(configFile,conf)
-                    phpversion = '54'
+                    phpversion = '84'
         
-        configFile = setupPath + '/apache/conf/extra/httpd-vhosts.conf'
+        configFile = setupPath + '/panel/vhost/apache/phpmyadmin.conf'
+        if not os.path.isfile(configFile): configFile = setupPath + '/apache/conf/extra/httpd-vhosts.conf'
         if os.path.exists(configFile):
             conf = public.readFile(configFile)
             rep = r"php-cgi-([0-9]+)\.sock"

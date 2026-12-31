@@ -2896,6 +2896,7 @@ function setSelectChecked(c, d) {
 }
 GetTaskCount();
 function RecInstall() {
+	if (window.bt && bt.index && bt.index.rec_install) return bt.index.rec_install();
 	$.post("/ajax?action=GetSoftList", "", function(l){
 		var c = "";
 		var g = "";
@@ -2908,7 +2909,8 @@ function RecInstall() {
 			var m = "<input id='data_" + l[h].name + "' data-info='" + l[h].name + " " + l[h].versions[0].version + "' type='checkbox' checked>";
 			for(var b = 0; b < l[h].versions.length; b++) {
 				var d = "";
-				if((l[h].name == "PHP" && (l[h].versions[b].version == "5.4" || l[h].versions[b].version == "54")) || (l[h].name == "MySQL" && l[h].versions[b].version == "5.5") || (l[h].name == "phpMyAdmin" && l[h].versions[b].version == "4.4")) {
+				var defaults = {"Nginx": "1.30", "Apache": "2.4", "MySQL": "8.4", "PHP": "8.4", "Pure-Ftpd": "1.0.55", "phpMyAdmin": "5.2"};
+				if (l[h].versions[b].version === defaults[l[h].name]) {
 					d = "selected";
 					m = "<input id='data_" + l[h].name + "' data-info='" + l[h].name + " " + l[h].versions[b].version + "' type='checkbox' checked>"
 				}
@@ -2940,9 +2942,7 @@ function RecInstall() {
 			$(this).attr("checked", "checked").parent().siblings().find("input").removeAttr("checked")
 		});
 		$(".sl-s-info").change(function() {
-			var p = $(this).find("option:selected").text();
-			var n = $(this).attr("id");
-			p = p.toLowerCase();
+			var p = this.id.replace(/^(apache_)?select_/, "") + " " + $(this).val();
 			$(this).parents("li").find("input").attr("data-info", p)
 		});
 		$("#apache_select_PHP").change(function() {
@@ -2955,31 +2955,19 @@ function RecInstall() {
 		});
 
 		function j(p, r, q) {
-			var n = "4.4";
-			switch(p) {
-				case "5.2":
-					n = "4.0";
-					break;
-				case "5.3":
-					n = "4.0";
-					break;
-				case "5.4":
-					n = "4.4";
-					break;
-				case "5.5":
-					n = "4.4";
-					break;
-				default:
-					n = "4.7"
-			}
-			$("#" + r + "phpMyAdmin option[value='" + n + "']").attr("selected", "selected").siblings().removeAttr("selected");
-			$("#" + r + "_phpMyAdmin").attr("data-info", "phpmyadmin " + n)
+		    var php = parseFloat(p);
+		    var n = php >= 7.2 ? "5.2" : php >= 5.6 ? "4.9" : php >= 5.4 ? "4.4" : "4.0";
+		    var select = $("#" + r + "phpMyAdmin").val(n).trigger("change");
+                var group = select.next(".bt_select_group");
+                group.find(".select_val").text(select.find("option:selected").text());
+                group.find(".bt_select_ul li").removeClass("active").filter("[data-val='" + n + "']").addClass("active");
+		    $("#" + q + "phpMyAdmin").attr("data-info", "phpmyadmin " + n);
 		}
 		$("#select_MySQL,#apache_select_MySQL").change(function() {
 			var n = $(this).val();
 			a(n)
 		});
-		
+
 		$("#apache_select_Apache").change(function(){
 			var apacheVersion = $(this).val();
 			if(apacheVersion == '2.2'){
@@ -2988,31 +2976,11 @@ function RecInstall() {
 				layer.msg(lan.bt.install_apache24);
 			}
 		});
-		
-		$("#apache_select_PHP").change(function(){
-			var apacheVersion = $("#apache_select_Apache").val();
-			var phpVersion = $(this).val();
-			if(apacheVersion == '2.2'){
-				if(phpVersion != '5.2' && phpVersion != '5.3' && phpVersion != '5.4'){
-					layer.msg(lan.bt.insatll_s22+'PHP-' + phpVersion,{icon:5});
-					$(this).val("5.4");
-					$("#apache_PHP").attr('data-info','php 5.4');
-					return false;
-				}
-			}else{
-				if(phpVersion == '5.2'){
-					layer.msg(lan.bt.insatll_s24+'PHP-' + phpVersion,{icon:5});
-					$(this).val("5.4");
-					$("#apache_PHP").attr('data-info','php 5.4');
-					return false;
-				}
-			}
-		});
 
 		function a(n) {
-			memSize = getCookie("memSize");
-			max = 64;
-			msg = "64M";
+			var memSize = getCookie("memSize");
+			var max = 64;
+			var msg = "64M";
 			switch(n) {
 				case "5.1":
 					max = 256;
@@ -3034,7 +3002,11 @@ function RecInstall() {
 					max = 800;
 					msg = "1GB";
 					break;
-				case "mariadb_10.1":
+				case "8.4": case "8.0":
+					max = 5000; msg = "6GB"; break;
+				case "mariadb_11.8": case "mariadb_11.4":
+		        case "mariadb_10.11": case "mariadb_10.6":
+		        case "mariadb_10.1":
 					max = 1500;
 					msg = "2GB";
 					break
@@ -3049,7 +3021,7 @@ function RecInstall() {
 		$(".onekey").click(function() {
 			if(de) return;
 			var v = $(this).prev().find("input").eq(0).prop("checked") ? "1" : "0";
-			var r = $(this).parents(".rec-box-con").find(".rec-list li").length;
+			var r = $(this).parents(".rec-box-con").find(".rec-list > li").length;
 			var n = "";
 			var q = "";
 			var p = "";
@@ -3057,7 +3029,7 @@ function RecInstall() {
 			var s = "";
 			de = true;
 			for(var t = 0; t < r; t++) {
-				var w = $(this).parents(".rec-box-con").find("ul li").eq(t);
+				var w = $(this).parents(".rec-box-con").find(".rec-list > li").eq(t);
 				var u = w.find("input");
 				if(u.prop("checked")) {
 					n += u.attr("data-info") + ","
@@ -3072,9 +3044,11 @@ function RecInstall() {
 			for(var t = 0; t < q.length - 1; t++) {
 				p = q[t].split(" ")[0].toLowerCase();
 				x = q[t].split(" ")[1];
-				s = "name=" + p + "&version=" + x + "&type=" + v + "&id=" + (t + 1);
+				if (p == "pure-ftpd") p = "pureftpd";
+				if (p == "php") p += "-" + x;
+				s = "sName=" + p + "&version=" + x + "&type=" + v + "&id=" + (t + 1);
 				$.ajax({
-					url: "/files?action=InstallSoft",
+					url: "/plugin?action=install_plugin",
 					data: s,
 					type: "POST",
 					async: false,

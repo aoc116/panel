@@ -52,14 +52,15 @@ def ReadFile(filename, mode='r'):
 # 下载文件
 def DownloadFile(url, filename):
     try:
-        import urllib
-        import socket
-        socket.setdefaulttimeout(10)
-        urllib.urlretrieve(url, filename=filename, reporthook=DownloadHook)
-        os.system('chown www.www ' + filename)
+        import urllib.request
+        import shutil
+        urllib.request.urlretrieve(url, filename=filename, reporthook=DownloadHook)
+        shutil.chown(filename, user='www', group='www')
         WriteLogs('done')
-    except:
-        WriteLogs('done')
+        return 0
+    except Exception as exc:
+        WriteLogs(str(exc))
+        return 1
 
 
 # 下载文件进度回调
@@ -87,21 +88,49 @@ def WriteLogs(logMsg):
 
 
 def ExecShell(cmdstring, cwd=None, timeout=None, shell=True):
+    import subprocess
     try:
-        global logPath
-        import shlex
-        import datetime
-        import subprocess
-        import time
-        sub = subprocess.Popen(cmdstring+' &> '+logPath, cwd=cwd,
-                               stdin=subprocess.PIPE, shell=shell, bufsize=4096)
+        fd = os.open(logPath, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'wb') as log:
+            return subprocess.call(cmdstring, cwd=cwd, shell=shell,
+                                   executable='/bin/bash' if shell else None,
+                                   stdin=subprocess.DEVNULL, stdout=log,
+                                   stderr=subprocess.STDOUT, timeout=timeout)
+    except Exception:
+        logging.exception('Task process failed')
+        return 125
 
-        while sub.poll() is None:
-            time.sleep(0.1)
 
-        return sub.returncode
-    except:
-        return None
+def run_task(value):
+    import shutil
+    try:
+        if value['type'] == 'download':
+            url, filename = value['execstr'].split('|bt|')
+            rc = DownloadFile(url, filename)
+        elif value['type'] == 'execshell':
+            rc = ExecShell(value['execstr'])
+        else:
+            rc = 126
+    except Exception:
+        logging.exception('Task %s failed', value['id'])
+        rc = 125
+    if rc == 0:
+        return '1'
+    logging.error('Task %s exit=%s', value['id'], rc)
+    try:
+        directory = '/www/server/panel/logs/runtime-tasks'
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        name = '%d-%d.log' % (int(value['id']), time.time_ns())
+        with open(os.path.join(directory, name), 'xb') as saved:
+            saved.write(('Task %s exit=%s\n' % (value['id'], rc)).encode())
+            if os.path.isfile(logPath) and not os.path.islink(logPath):
+                with open(logPath, 'rb') as current:
+                    shutil.copyfileobj(current, saved)
+                with open(logPath, 'ab') as current:
+                    current.write(('\nFailed: exit=%s log=%s\n' % (rc, name)).encode())
+    except OSError:
+        logging.exception('Could not archive task output')
+    return '2'
 
 
 # 任务队列
@@ -122,22 +151,18 @@ def startTask():
                                 continue
                             sql.table('tasks').where("id=?", (value['id'],)).save(
                                 'status,start', ('-1', start))
-                            if value['type'] == 'download':
-                                argv = value['execstr'].split('|bt|')
-                                DownloadFile(argv[0], argv[1])
-                            elif value['type'] == 'execshell':
-                                ExecShell(value['execstr'])
+                            status = run_task(value)
                             end = int(time.time())
                             sql.table('tasks').where("id=?", (value['id'],)).save(
-                                'status,end', ('1', end))
+                                'status,end', (status, end))
                             if(sql.table('tasks').where("status=?", ('0')).count() < 1):
                                 if os.path.exists(isTask):
                                     os.remove(isTask)
                                 #ExecShell('rm -f ' + isTask)
                         sql.close()
                         taskArr = None
-            except:
-                pass
+            except Exception:
+                logging.exception('Task queue error')
             siteEdate()
             time.sleep(2)
     except Exception as ex:

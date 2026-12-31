@@ -36,8 +36,8 @@
    "count": 0,
    "versions": [
     {
-     "m_version": "-Tengine3.2",
-     "version": "1",
+     "m_version": "1.30",
+     "version": "9",
      "dependnet": "",
      "mem_limit": 32,
      "cpu_limit": 1,
@@ -54,35 +54,8 @@
      "update_msg": ""
     },
     {
-     "m_version": "1.30",
-     "version": "9",
-     "dependnet": "",
-     "mem_limit": 32,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
      "m_version": "1.20",
      "version": "2",
-     "dependnet": "",
-     "mem_limit": 32,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.21",
-     "version": "0",
-     "dependnet": "",
-     "mem_limit": 32,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.19",
-     "version": "8",
      "dependnet": "",
      "mem_limit": 32,
      "cpu_limit": 1,
@@ -99,73 +72,10 @@
      "update_msg": ""
     },
     {
-     "m_version": "1.14",
-     "version": "4",
-     "dependnet": "",
-     "mem_limit": 64,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.15",
-     "version": "10",
-     "dependnet": "",
-     "mem_limit": 64,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.16",
+     "m_version": "-Tengine3.2",
      "version": "1",
      "dependnet": "",
      "mem_limit": 32,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.17",
-     "version": "10",
-     "dependnet": "",
-     "mem_limit": 32,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "-Tengine2.2",
-     "version": "4",
-     "dependnet": "",
-     "mem_limit": 64,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.12",
-     "version": "2",
-     "dependnet": "",
-     "mem_limit": 64,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.18.gmssl",
-     "version": "0",
-     "dependnet": "",
-     "mem_limit": 64,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "1.8",
-     "version": "1",
-     "dependnet": "",
-     "mem_limit": 64,
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
@@ -200,8 +110,8 @@
    "count": 0,
    "versions": [
     {
-     "m_version": "mariadb_10.6",
-     "version": "28",
+     "m_version": "8.4",
+     "version": "13",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -209,8 +119,26 @@
      "update_msg": ""
     },
     {
-     "m_version": "mariadb_10.11",
-     "version": "20",
+     "m_version": "8.0",
+     "version": "46",
+     "dependnet": "",
+     "mem_limit": 3700,
+     "cpu_limit": 2,
+     "os_limit": 0,
+     "update_msg": ""
+    },
+    {
+     "m_version": "5.7",
+     "version": "44",
+     "dependnet": "",
+     "mem_limit": 1560,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": ""
+    },
+    {
+     "m_version": "mariadb_11.8",
+     "version": "10",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -227,8 +155,8 @@
      "update_msg": ""
     },
     {
-     "m_version": "mariadb_11.8",
-     "version": "10",
+     "m_version": "mariadb_10.11",
+     "version": "20",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -236,8 +164,8 @@
      "update_msg": ""
     },
     {
-     "m_version": "mariadb_12.3",
-     "version": "4",
+     "m_version": "mariadb_10.6",
+     "version": "28",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -245,8 +173,17 @@
      "update_msg": ""
     },
     {
-     "m_version": "mariadb_13.1",
-     "version": "2",
+     "m_version": "5.6",
+     "version": "51",
+     "dependnet": "",
+     "mem_limit": 768,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": ""
+    },
+    {
+     "m_version": "5.5",
+     "version": "63",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -254,34 +191,16 @@
      "update_msg": ""
     },
     {
-     "m_version": "26.10",
-     "version": "0",
+     "m_version": "5.1",
+     "version": "73",
      "dependnet": "",
-     "mem_limit": 256,
+     "mem_limit": 128,
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
     },
     {
-     "m_version": "26.7",
-     "version": "0",
-     "dependnet": "",
-     "mem_limit": 256,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "9.7",
-     "version": "4",
-     "dependnet": "",
-     "mem_limit": 256,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "9.6",
+     "m_version": "9.0",
      "version": "1",
      "dependnet": "",
      "mem_limit": 256,
@@ -290,25 +209,7 @@
      "update_msg": ""
     },
     {
-     "m_version": "9.5",
-     "version": "2",
-     "dependnet": "",
-     "mem_limit": 256,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "9.4",
-     "version": "2",
-     "dependnet": "",
-     "mem_limit": 256,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "9.3",
+     "m_version": "9.1",
      "version": "2",
      "dependnet": "",
      "mem_limit": 256,
@@ -326,7 +227,7 @@
      "update_msg": ""
     },
     {
-     "m_version": "9.1",
+     "m_version": "9.3",
      "version": "2",
      "dependnet": "",
      "mem_limit": 256,
@@ -335,7 +236,25 @@
      "update_msg": ""
     },
     {
-     "m_version": "9.0",
+     "m_version": "9.4",
+     "version": "2",
+     "dependnet": "",
+     "mem_limit": 256,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": ""
+    },
+    {
+     "m_version": "9.5",
+     "version": "2",
+     "dependnet": "",
+     "mem_limit": 256,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": ""
+    },
+    {
+     "m_version": "9.6",
      "version": "1",
      "dependnet": "",
      "mem_limit": 256,
@@ -344,8 +263,8 @@
      "update_msg": ""
     },
     {
-     "m_version": "8.4",
-     "version": "13",
+     "m_version": "9.7",
+     "version": "4",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -353,8 +272,8 @@
      "update_msg": ""
     },
     {
-     "m_version": "5.5",
-     "version": "63",
+     "m_version": "26.7",
+     "version": "0",
      "dependnet": "",
      "mem_limit": 256,
      "cpu_limit": 1,
@@ -362,37 +281,28 @@
      "update_msg": ""
     },
     {
-     "m_version": "5.6",
-     "version": "51",
+     "m_version": "26.10",
+     "version": "0",
      "dependnet": "",
-     "mem_limit": 768,
+     "mem_limit": 256,
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
     },
     {
-     "m_version": "5.7",
-     "version": "44",
+     "m_version": "mariadb_13.1",
+     "version": "2",
      "dependnet": "",
-     "mem_limit": 1560,
+     "mem_limit": 256,
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
     },
     {
-     "m_version": "5.1",
-     "version": "73",
+     "m_version": "mariadb_12.3",
+     "version": "4",
      "dependnet": "",
-     "mem_limit": 128,
-     "cpu_limit": 1,
-     "os_limit": 0,
-     "update_msg": ""
-    },
-    {
-     "m_version": "AliSQL",
-     "version": "5.6.32",
-     "dependnet": "",
-     "mem_limit": 768,
+     "mem_limit": 256,
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
@@ -450,15 +360,6 @@
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
-    },
-    {
-     "m_version": "8.0",
-     "version": "46",
-     "dependnet": "",
-     "mem_limit": 3700,
-     "cpu_limit": 2,
-     "os_limit": 0,
-     "update_msg": ""
     }
    ],
    "endtime": 999999999999
@@ -491,8 +392,8 @@
    "versions": [
     {
      "soft_id": 11,
-     "m_version": "8.6",
-     "version": "1",
+     "m_version": "8.4",
+     "version": "29",
      "dependnet": "",
      "mem_limit": 32,
      "cpu_limit": 1,
@@ -503,16 +404,6 @@
      "soft_id": 11,
      "m_version": "8.5",
      "version": "14",
-     "dependnet": "",
-     "mem_limit": 32,
-     "cpu_limit": 1,
-     "update_msg": "",
-     "os_limit": 0
-    },
-    {
-     "soft_id": 11,
-     "m_version": "8.4",
-     "version": "29",
      "dependnet": "",
      "mem_limit": 32,
      "cpu_limit": 1,
@@ -647,6 +538,323 @@
      "cpu_limit": 1,
      "os_limit": 0,
      "update_msg": ""
+    },
+    {
+     "soft_id": 11,
+     "m_version": "8.6",
+     "version": "1",
+     "dependnet": "",
+     "mem_limit": 32,
+     "cpu_limit": 1,
+     "update_msg": "",
+     "os_limit": 0
+    }
+   ],
+   "endtime": 999999999999
+  },
+  {
+   "id": 9,
+   "os": "Linux",
+   "pid": 0,
+   "type": 5,
+   "sort": 91,
+   "price": 0,
+   "name": "apache",
+   "title": "Apache",
+   "panel_pro": 1,
+   "panel_ltd": 1,
+   "panel_free": 1,
+   "panel_test": 1,
+   "ps": "Apache 开源运行环境",
+   "version": "cat /www/server/apache/version.pl",
+   "s_version": "httpd",
+   "manager_version": "1",
+   "c_manager_version": "1",
+   "dependnet": "",
+   "mutex": "nginx,openlitespeed",
+   "install_checks": "/www/server/apache/bin/httpd",
+   "uninsatll_checks": "/www/server/apache",
+   "compile_args": 0,
+   "version_coexist": 0,
+   "count": 0,
+   "versions": [
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "2.4",
+     "version": "72"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "2.2",
+     "version": "34"
+    }
+   ],
+   "endtime": 999999999999
+  },
+  {
+   "id": 12,
+   "os": "Linux",
+   "pid": 0,
+   "type": 5,
+   "sort": 88,
+   "price": 0,
+   "name": "pureftpd",
+   "title": "Pure-FTPd",
+   "panel_pro": 1,
+   "panel_ltd": 1,
+   "panel_free": 1,
+   "panel_test": 1,
+   "ps": "Pure-FTPd 开源运行环境",
+   "version": "cat /www/server/pure-ftpd/version.pl",
+   "s_version": "pure-ftpd",
+   "manager_version": "1",
+   "c_manager_version": "1",
+   "dependnet": "",
+   "mutex": "",
+   "install_checks": "/www/server/pure-ftpd/bin/pure-pw",
+   "uninsatll_checks": "/www/server/pure-ftpd",
+   "compile_args": 0,
+   "version_coexist": 0,
+   "count": 0,
+   "versions": [
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "1.0",
+     "version": "55"
+    }
+   ],
+   "endtime": 999999999999
+  },
+  {
+   "id": 13,
+   "os": "Linux",
+   "pid": 0,
+   "type": 5,
+   "sort": 87,
+   "price": 0,
+   "name": "phpmyadmin",
+   "title": "phpMyAdmin",
+   "panel_pro": 1,
+   "panel_ltd": 1,
+   "panel_free": 1,
+   "panel_test": 1,
+   "ps": "phpMyAdmin 开源运行环境",
+   "version": "cat /www/server/phpmyadmin/version.pl",
+   "s_version": "0",
+   "manager_version": "1",
+   "c_manager_version": "1",
+   "dependnet": "mysql,nginx|apache",
+   "mutex": "",
+   "install_checks": "/www/server/phpmyadmin/version.pl",
+   "uninsatll_checks": "/www/server/phpmyadmin",
+   "compile_args": 0,
+   "version_coexist": 0,
+   "count": 0,
+   "versions": [
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "php-7.2|php-7.3|php-7.4|php-8.0|php-8.1|php-8.2|php-8.3|php-8.4|php-8.5|php-8.6",
+     "m_version": "5.2",
+     "version": "3"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "php-5.5|php-5.6|php-7.0|php-7.1|php-7.2|php-7.3|php-7.4|php-8.0|php-8.1|php-8.2|php-8.3|php-8.4|php-8.5|php-8.6",
+     "m_version": "4.9",
+     "version": "11"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "php-5.3|php-5.4|php-5.5|php-5.6|php-7.0|php-7.1|php-7.2|php-7.3|php-7.4|php-8.0|php-8.1|php-8.2|php-8.3|php-8.4|php-8.5|php-8.6",
+     "m_version": "4.4",
+     "version": "15.10"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "php-5.2|php-5.3|php-5.4|php-5.5|php-5.6|php-7.0|php-7.1|php-7.2|php-7.3|php-7.4|php-8.0|php-8.1|php-8.2|php-8.3|php-8.4|php-8.5|php-8.6",
+     "m_version": "4.0",
+     "version": "10.20"
+    }
+   ],
+   "endtime": 999999999999
+  },
+  {
+   "id": 19,
+   "os": "Linux",
+   "pid": 0,
+   "type": 5,
+   "sort": 81,
+   "price": 0,
+   "name": "redis",
+   "title": "Redis",
+   "panel_pro": 1,
+   "panel_ltd": 1,
+   "panel_free": 1,
+   "panel_test": 1,
+   "ps": "Redis 开源运行环境",
+   "version": "cat /www/server/redis/version.pl",
+   "s_version": "redis-server",
+   "manager_version": "1",
+   "c_manager_version": "1",
+   "dependnet": "",
+   "mutex": "",
+   "install_checks": "/www/server/redis/bin/redis-server",
+   "uninsatll_checks": "/www/server/redis",
+   "compile_args": 0,
+   "version_coexist": 0,
+   "count": 0,
+   "versions": [
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.12",
+     "version": "2"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.10",
+     "version": "5"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.8",
+     "version": "6"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.6",
+     "version": "10"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.4",
+     "version": "10"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.2",
+     "version": "13"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "8.0",
+     "version": "6"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "7.2",
+     "version": "17"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "7.0",
+     "version": "15"
+    },
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "6.2",
+     "version": "24"
+    }
+   ],
+   "endtime": 999999999999
+  },
+  {
+   "id": 18,
+   "os": "Linux",
+   "pid": 0,
+   "type": 5,
+   "sort": 82,
+   "price": 0,
+   "name": "memcached",
+   "title": "Memcached",
+   "panel_pro": 1,
+   "panel_ltd": 1,
+   "panel_free": 1,
+   "panel_test": 1,
+   "ps": "Memcached 开源运行环境",
+   "version": "cat /www/server/memcached/version.pl",
+   "s_version": "memcached",
+   "manager_version": "1",
+   "c_manager_version": "1",
+   "dependnet": "",
+   "mutex": "",
+   "install_checks": "/www/server/memcached/bin/memcached",
+   "uninsatll_checks": "/www/server/memcached",
+   "compile_args": 0,
+   "version_coexist": 0,
+   "count": 0,
+   "versions": [
+    {
+     "mem_limit": 64,
+     "cpu_limit": 1,
+     "os_limit": 0,
+     "update_msg": "",
+     "dependnet": "",
+     "m_version": "1.6",
+     "version": "47"
     }
    ],
    "endtime": 999999999999

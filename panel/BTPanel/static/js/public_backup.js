@@ -1437,7 +1437,8 @@ bt.index = {
                 var m = "<input id='data_" + l[h].name + "' data-info='" + l[h].name + " " + l[h].versions[0].version + "' type='checkbox' checked>";
                 for (var b = 0; b < l[h].versions.length; b++) {
                     var d = "";
-                    if ((l[h].name == "PHP" && (l[h].versions[b].version == "7.4" || l[h].versions[b].version == "7.4")) || (l[h].name == "MySQL" && l[h].versions[b].version == "5.6") || (l[h].name == "phpMyAdmin" && l[h].versions[b].version == "5.0")) {
+                    var defaults = {"Nginx": "1.30", "Apache": "2.4", "MySQL": "8.4", "PHP": "8.4", "Pure-Ftpd": "1.0.55", "phpMyAdmin": "5.2"};
+                    if (l[h].versions[b].version === defaults[l[h].name]) {
                         d = "selected";
                         m = "<input id='data_" + l[h].name + "' data-info='" + l[h].name + " " + l[h].versions[b].version + "' type='checkbox' checked>"
                     }
@@ -1503,9 +1504,7 @@ bt.index = {
                 }
             });
             $(".sl-s-info").change(function() {
-                var p = $(this).find("option:selected").text();
-                var n = $(this).attr("id");
-                p = p.toLowerCase();
+                var p = this.id.replace(/^(apache_)?select_/, "") + " " + $(this).val();
                 $(this).parents("li").find("input").attr("data-info", p)
             });
             $("#apache_select_PHP").change(function() {
@@ -1518,25 +1517,13 @@ bt.index = {
             });
 
             function j(p, r, q) {
-                var n = "4.4";
-                switch (p) {
-                    case "5.2":
-                        n = "4.0";
-                        break;
-                    case "5.3":
-                        n = "4.0";
-                        break;
-                    case "5.4":
-                        n = "4.4";
-                        break;
-                    case "5.5":
-                        n = "4.4";
-                        break;
-                    default:
-                        n = "4.9"
-                }
-                $("#" + r + "phpMyAdmin option[value='" + n + "']").attr("selected", "selected").siblings().removeAttr("selected");
-                $("#" + q + "phpMyAdmin").attr("data-info", "phpmyadmin " + n)
+                var php = parseFloat(p);
+                var n = php >= 7.2 ? "5.2" : php >= 5.6 ? "4.9" : php >= 5.4 ? "4.4" : "4.0";
+                var select = $("#" + r + "phpMyAdmin").val(n).trigger("change");
+                var group = select.next(".bt_select_group");
+                group.find(".select_val").text(select.find("option:selected").text());
+                group.find(".bt_select_ul li").removeClass("active").filter("[data-val='" + n + "']").addClass("active");
+                $("#" + q + "phpMyAdmin").attr("data-info", "phpmyadmin " + n);
             }
             $("#select_MySQL,#apache_select_MySQL").change(function() {
                 var n = $(this).val();
@@ -1552,31 +1539,11 @@ bt.index = {
                 }
             });
 
-            $("#apache_select_PHP").change(function() {
-                var apacheVersion = $("#apache_select_Apache").val();
-                var phpVersion = $(this).val();
-                if (apacheVersion == '2.2') {
-                    if (phpVersion != '5.2' && phpVersion != '5.3' && phpVersion != '5.4') {
-                        layer.msg(lan.bt.insatll_s22 + 'PHP-' + phpVersion, { icon: 5 });
-                        $(this).val("5.4");
-                        $("#apache_PHP").attr('data-info', 'php 5.4');
-                        return false;
-                    }
-                } else {
-                    if (phpVersion == '5.2') {
-                        layer.msg(lan.bt.insatll_s24 + 'PHP-' + phpVersion, { icon: 5 });
-                        $(this).val("5.4");
-                        $("#apache_PHP").attr('data-info', 'php 5.4');
-                        return false;
-                    }
-                }
-            });
-
             function a(n) {
-                memSize = bt.get_cookie("memSize");
-                console.log(memSize)
-                max = 64;
-                msg = "64M";
+                var memSize = bt.get_cookie("memSize");
+
+                var max = 64;
+                var msg = "64M";
                 switch (n) {
                     case "5.1":
                         max = 256;
@@ -1586,6 +1553,7 @@ bt.index = {
                         max = 1500;
                         msg = "2GB";
                         break;
+                    case "8.4":
                     case "8.0":
                         max = 5000;
                         msg = "6GB";
@@ -1602,6 +1570,8 @@ bt.index = {
                         max = 800;
                         msg = "1GB";
                         break;
+                    case "mariadb_11.8": case "mariadb_11.4":
+                    case "mariadb_10.11": case "mariadb_10.6":
                     case "mariadb_10.1":
                         max = 1500;
                         msg = "2GB";
@@ -1617,7 +1587,7 @@ bt.index = {
             $(".onekey").click(function() {
                 if (de) return;
                 var v = $(this).prev().find("input").eq(0).prop("checked") ? "1" : "0";
-                var r = $(this).parents(".rec-box-con").find(".rec-list li").length;
+                var r = $(this).parents(".rec-box-con").find(".rec-list > li").length;
                 var n = "";
                 var q = "";
                 var p = "";
@@ -1625,7 +1595,7 @@ bt.index = {
                 var s = "";
                 de = true;
                 for (var t = 0; t < r; t++) {
-                    var w = $(this).parents(".rec-box-con").find("ul li").eq(t);
+                    var w = $(this).parents(".rec-box-con").find(".rec-list > li").eq(t);
                     var u = w.find("input");
                     if (u.prop("checked")) {
                         n += u.attr("data-info") + ","
@@ -1638,33 +1608,30 @@ bt.index = {
                     shade: [0.3, "#000"]
                 });
 
+                var queueError = false;
                 install_plugin(q);
 
                 function install_plugin(q) {
-                    if (!q[0]) return;
+                    if (!q[0]) {
+                        layer.close(loadT);
+                        layer.close(k);
+                        if (!queueError) layer.msg("任务已提交，请在任务列表查看安装结果", {icon: 1});
+                        setTimeout(function() { GetTaskCount(); task(); }, 1000);
+                        return;
+                    }
                     p = q[0].split(" ")[0].toLowerCase();
                     x = q[0].split(" ")[1];
                     if (p == 'pure-ftpd') p = 'pureftpd';
                     if (p == 'php') p = 'php-' + x;
 
                     s = "sName=" + p + "&version=" + x + "&type=" + v + "&id=" + (t + 1);
-                    bt.send('install_plugin', 'plugin/install_plugin', s, function() {
+                    bt.send('install_plugin', 'plugin/install_plugin', s, function(result) {
+                        if (result && result.status === false) { queueError = true; layer.msg(result.msg, {icon: 2}); }
                         q.splice(0, 1);
                         install_plugin(q);
                     });
                 }
 
-                layer.close(loadT);
-                layer.close(k);
-                setTimeout(function() {
-                    GetTaskCount()
-                }, 2000);
-                layer.msg(lan.bt.install_ok, {
-                    icon: 1
-                });
-                setTimeout(function() {
-                    task()
-                }, 1000)
             });
         })
     }

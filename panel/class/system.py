@@ -22,7 +22,7 @@ class system:
         data = session['config']
         data['webserver'] = public.get_webserver()
         #PHP版本
-        phpVersions = ('52','53','54','55','56','70','71','72','73','74','80','81','82')
+        phpVersions = ('52','53','54','55','56','70','71','72','73','74','80','81','82','83','84','85','86')
         
         data['php'] = []
         
@@ -42,7 +42,7 @@ class system:
         data['webserver'] = ''
         serviceName = 'nginx'
         tmp['setup'] = False
-        phpversion = "54"
+        phpversion = "84"
         phpport = '888'
         pstatus = False
         pauth = False
@@ -50,7 +50,8 @@ class system:
             data['webserver'] = 'nginx'
             serviceName = 'nginx'
             tmp['setup'] = os.path.exists(self.setupPath +'/nginx/sbin/nginx')
-            configFile = self.setupPath + '/nginx/conf/nginx.conf'
+            configFile = self.setupPath + '/panel/vhost/nginx/phpmyadmin.conf'
+            if not os.path.isfile(configFile): configFile = self.setupPath + '/nginx/conf/nginx.conf'
             try:
                 if os.path.exists(configFile):
                     conf = public.readFile(configFile)
@@ -74,7 +75,8 @@ class system:
             data['webserver'] = 'apache'
             serviceName = 'httpd'
             tmp['setup'] = os.path.exists(self.setupPath +'/apache/bin/httpd')
-            configFile = self.setupPath + '/apache/conf/extra/httpd-vhosts.conf'
+            configFile = self.setupPath + '/panel/vhost/apache/phpmyadmin.conf'
+            if not os.path.isfile(configFile): configFile = self.setupPath + '/apache/conf/extra/httpd-vhosts.conf'
             try:
                 if os.path.exists(configFile):
                     conf = public.readFile(configFile)
@@ -145,19 +147,19 @@ class system:
         data['mysql'] = tmp
         
         tmp = {}
-        tmp['setup'] = os.path.exists(self.setupPath +'/redis/runtest');
-        tmp['status'] = os.path.exists('/var/run/redis_6379.pid');
+        tmp['setup'] = os.path.exists(self.setupPath + '/redis/bin/redis-server') or os.path.exists(self.setupPath + '/redis/runtest');
+        tmp['status'] = os.path.exists('/www/server/redis/data/redis.pid') or os.path.exists('/var/run/redis_6379.pid');
         data['redis'] = tmp;
         
         tmp = {}
-        tmp['setup'] = os.path.exists('/usr/local/memcached/bin/memcached');
-        tmp['status'] = os.path.exists('/var/run/memcached.pid');
+        tmp['setup'] = os.path.exists('/www/server/memcached/bin/memcached') or os.path.exists('/usr/local/memcached/bin/memcached');
+        tmp['status'] = os.path.exists('/www/server/memcached/run/memcached.pid') or os.path.exists('/var/run/memcached.pid');
         data['memcached'] = tmp;
         
         tmp = {}
         tmp['setup'] = os.path.exists(self.setupPath +'/pure-ftpd/bin/pure-pw');
         tmp['version'] = public.readFile(self.setupPath + '/pure-ftpd/version.pl');
-        tmp['status'] = os.path.exists('/var/run/pure-ftpd.pid')
+        tmp['status'] = os.path.exists('/www/server/pure-ftpd/pure-ftpd.pid') or os.path.exists('/var/run/pure-ftpd.pid')
         data['pure-ftpd'] = tmp
         data['panel'] = self.GetPanelInfo()
         data['systemdate'] = public.ExecShell('date +"%Y-%m-%d %H:%M:%S %Z %z"')[0].strip();
