@@ -874,6 +874,7 @@ var soft = {
                   ],
                   redis: [
                       { type: 'get_redis_status', title: '负载状态' },
+                      { type: 'redis_set', title: '性能调整' },
                   ],
                   tomcat: [
                       { type: 'log', title: '运行日志' }
@@ -2314,8 +2315,58 @@ var soft = {
                       ob.scrollTop = ob.scrollHeight;
                   })
                   break;
+              case 'redis_set':
+                  var redisForm = $('<div class="bt-form redis-settings"></div>');
+                  $('.soft-man-con').empty().append(redisForm);
+                  bt.soft.redis.get_redis_conf(function (config) {
+                      if (!$.contains(document, redisForm[0])) return;
+                      if (!config || typeof config.requirepass !== 'string' || config.status === false) {
+                          redisForm.text((config && config.msg) || '读取 Redis 配置失败');
+                          return;
+                      }
+                      var fields = [
+                          ['bind', '绑定 IP', 'text', '多个 IP 用空格分隔'],
+                          ['port', '端口', 'number', '1–65535'],
+                          ['requirepass', '密码', 'password', '留空表示无密码'],
+                          ['timeout', '超时时间', 'number', '秒，0 表示不超时'],
+                          ['maxclients', '最大连接数', 'number', '客户端连接上限'],
+                          ['databases', '数据库数量', 'number', '默认 16'],
+                          ['maxmemory', '最大内存', 'text', '如 512mb，0 表示不限制']
+                      ];
+                      var inputs = {};
+                      $.each(fields, function (_, field) {
+                          var name = field[0];
+                          bt.render_form_line({name: name, title: field[1], type: field[2],
+                              width: '155px', ps: field[3]}, '', redisForm);
+                          // Never interpolate a password or file content into HTML.
+                          inputs[name] = redisForm.find('input[name="' + name + '"]')
+                              .attr('autocomplete', name === 'requirepass' ? 'new-password' : 'off')
+                              .attr('title', name).val(config[name]);
+                      });
+                      var save = $('<button type="button" class="btn btn-success btn-sm">保存</button>');
+                      $('<div class="line"><div class="info-r"></div></div>').appendTo(redisForm)
+                          .find('.info-r').append(save).append(' <span class="c9">保存后将重启 Redis，连接会短暂中断</span>');
+                      save.on('click', function () {
+                          var params = {};
+                          $.each(inputs, function (name, input) { params[name] = input.val(); });
+                          save.prop('disabled', true);
+                          bt.soft.redis.set_redis_conf(params, function (result) {
+                              save.prop('disabled', false);
+                              if (!result || typeof result.status !== 'boolean') {
+                                  layer.msg('未收到保存结果，请重新读取 Redis 配置', {icon: 2});
+                                  return;
+                              }
+                              bt.msg(result);
+                          });
+                      });
+                  });
+                  break;
               case 'get_redis_status':
                   bt.soft.redis.get_redis_status(function (rdata) {
+                      if (!rdata || !rdata.tcp_port) {
+                          $('.soft-man-con').text((rdata && rdata.msg) || '无法读取 Redis 状态');
+                          return;
+                      }
                       var hit = (parseInt(rdata.keyspace_hits) / (parseInt(rdata.keyspace_hits) + parseInt(rdata.keyspace_misses)) * 100).toFixed(2);
                       var arrs = [];
                       arrs['uptime_in_days'] = [rdata.uptime_in_days, '已运行天数'];

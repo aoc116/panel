@@ -3458,6 +3458,20 @@ bt.soft = {
         }
     },
     redis: {
+        get_redis_conf: function(callback) {
+            var loadT = bt.load();
+            bt.send('GetRedisConf', 'ajax/GetRedisConf', {}, function(result) {
+                loadT.close();
+                if (callback) callback(result);
+            });
+        },
+        set_redis_conf: function(data, callback) {
+            var loadT = bt.load('正在保存配置并重启 Redis...');
+            bt.send('SetRedisConf', 'ajax/SetRedisConf', data, function(result) {
+                loadT.close();
+                if (callback) callback(result);
+            });
+        },
         get_redis_status: function(callback) {
             var loadT = bt.load();
             bt.send('GetRedisStatus', 'ajax/GetRedisStatus', {}, function(rdata) {

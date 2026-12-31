@@ -994,17 +994,199 @@ class ajax:
         public.ExecShell(confFile + ' reload')
         return public.returnMsg(True,'SET_SUCCESS')
     
-    #取redis状态
-    def GetRedisStatus(self,get):
+    _redis_path = '/www/server/redis/redis.conf'
+    _redis_cli = '/www/server/redis/bin/redis-cli'
+    _redis_service = '/etc/init.d/redis'
+    _redis_defaults = dict(bind='127.0.0.1', port='6379', timeout='0',
+                           maxclients='10000', databases='16', maxmemory='0', requirepass='')
+
+    @staticmethod
+    def _redis_validate(values):
+        import ipaddress
         import re
-        c = public.readFile('/www/server/redis/redis.conf')
-        port = re.findall('\n\s*port\s+(\d+)',c)[0]
-        password = re.findall('\n\s*requirepass\s+(.+)',c)
-        if password: 
-            password = ' -a ' + password[0]
-        else:
-            password = ''
-        data = public.ExecShell('/www/server/redis/bin/redis-cli -p ' + port + password + ' info')[0];
+        out = {}
+        for key in ('bind', 'port', 'timeout', 'maxclients', 'databases', 'maxmemory', 'requirepass'):
+            value = values.get(key)
+            if type(value) is int and key not in ('bind', 'requirepass'):
+                value = str(value)
+            if not isinstance(value, str) or re.search(r'[\x00-\x1f\x7f-\x9f\u2028\u2029]', value):
+                raise ValueError(key + ' 缺失或包含控制字符')
+            if key == 'bind':
+                hosts = value.split()
+                if not 1 <= len(hosts) <= 16:
+                    raise ValueError('请填写绑定 IP')
+                for host in hosts:
+                    if not re.fullmatch(r'-?[0-9a-fA-F:.]+', host):
+                        raise ValueError('绑定 IP 格式错误')
+                    try:
+                        ipaddress.ip_address(host.lstrip('-'))
+                    except ValueError:
+                        raise ValueError('绑定 IP 格式错误') from None
+                value = ' '.join(hosts)
+            elif key == 'maxmemory':
+                match = re.fullmatch(r'([0-9]{1,19})([kmg]?b?)', value.lower())
+                if not match or match[2] == 'b':
+                    raise ValueError('最大内存请填写 0、字节数或 512mb、1gb 等容量')
+                factor = {'': 1, 'k': 1000, 'm': 10**6, 'g': 10**9,
+                          'kb': 1024, 'mb': 1024**2, 'gb': 1024**3}
+                if int(match[1]) * factor[match[2]] >= 2**63:
+                    raise ValueError('最大内存超过范围')
+                value = str(int(match[1])) + match[2]
+            elif key == 'requirepass':
+                if len(value.encode('utf-8')) > 512:
+                    raise ValueError('密码最多 512 字节')
+            else:
+                low = 0 if key == 'timeout' else 1
+                high = 65535 if key in ('port', 'databases') else 2147483647
+                if not re.fullmatch(r'[0-9]{1,10}', value) or not low <= int(value) <= high:
+                    raise ValueError('{} 必须为 {} 至 {} 的整数'.format(key, low, high))
+                value = str(int(value))
+            out[key] = value
+        return out
+
+    def _redis_parse(self, text):
+        import re
+        values = self._redis_defaults.copy()
+        positions = {}
+        for i, line in enumerate(text.split('\n')):
+            parts = line.strip().split(None, 1)
+            if not parts or parts[0].lower() not in values:
+                continue
+            key = parts[0].lower()
+            if len(parts) != 2:
+                raise ValueError('Redis 配置项缺少值: ' + key)
+            value = parts[1]
+            if value.startswith('"'):
+                # Decode escaped backslashes before interpreting any following xHH.
+                if len(value) < 2 or not value.endswith('"'):
+                    raise ValueError('Redis 配置引号格式错误')
+                def unescape(match):
+                    token = match[1]
+                    if len(token) == 3:
+                        return bytes([int(token[1:], 16)])
+                    return {b'n': b'\n', b'r': b'\r', b't': b'\t',
+                            b'b': b'\b', b'a': b'\a'}.get(token, token)
+                value = re.sub(rb'\\(x[0-9a-fA-F]{2}|.)', unescape,
+                               value[1:-1].encode('utf-8')).decode('utf-8')
+            elif value.startswith("'") and value.endswith("'"):
+                value = value[1:-1].replace("\\'", "'")
+            values[key] = value
+            positions.setdefault(key, []).append(i)
+        return self._redis_validate(values), positions
+
+    def _redis_read(self, path):
+        with open(path, encoding='utf-8', newline='') as f:
+            return f.read()
+
+    def GetRedisConf(self, get):
+        try:
+            return self._redis_parse(self._redis_read(self._redis_path))[0]
+        except (OSError, UnicodeError):
+            return public.returnMsg(False, '无法读取 Redis 配置文件')
+        except ValueError as exc:
+            return public.returnMsg(False, str(exc))
+
+    def _redis_render(self, text, values):
+        _, positions = self._redis_parse(text)
+        lines = [line + '\n' for line in text.split('\n')[:-1]]
+        if not text.endswith('\n'):
+            lines.append(text.rsplit('\n', 1)[-1])
+        newline = '\r\n' if '\r\n' in text else '\n'
+        for key, value in values.items():
+            indexes = positions.get(key, [])
+            for i in indexes:
+                lines[i] = None
+            if key == 'requirepass':
+                if not value:
+                    continue
+                value = json.dumps(value, ensure_ascii=False)
+            row = key + ' ' + value
+            if indexes:
+                lines[indexes[-1]] = row + newline
+            else:
+                if lines and lines[-1] and not lines[-1].endswith('\n'):
+                    lines[-1] += newline
+                lines.append(row + newline)
+        return ''.join(line for line in lines if line is not None)
+
+    def _redis_restart(self):
+        import subprocess
+        try:
+            return subprocess.run([self._redis_service, 'restart'], timeout=260,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    def SetRedisConf(self, get):
+        import fcntl
+        import stat
+        import tempfile
+        path = self._redis_path
+        folder = os.path.dirname(path)
+        try:
+            args = get if isinstance(get, dict) else vars(get)
+            values = self._redis_validate(args)
+            with open(path + '.lock', 'a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                meta = os.lstat(path)
+                if not stat.S_ISREG(meta.st_mode):
+                    return public.returnMsg(False, '仅支持普通 Redis 配置文件')
+                body = self._redis_render(self._redis_read(path), values)
+                with tempfile.TemporaryDirectory(dir=folder, prefix='.redis-') as temp:
+                    candidate = os.path.join(temp, 'redis.conf')
+                    backup = os.path.join(temp, 'original')
+                    with open(candidate, 'x', encoding='utf-8', newline='') as f:
+                        f.write(body)
+                        f.flush()
+                        os.fchown(f.fileno(), meta.st_uid, meta.st_gid)
+                        os.fchmod(f.fileno(), stat.S_IMODE(meta.st_mode))
+                        os.fsync(f.fileno())
+                    if self._redis_parse(self._redis_read(candidate))[0] != values:
+                        return public.returnMsg(False, 'Redis 临时配置校验失败')
+                    if os.lstat(path).st_mtime_ns != meta.st_mtime_ns:
+                        return public.returnMsg(False, '配置已被修改，请刷新后重试')
+                    os.link(path, backup)
+                    os.replace(candidate, path)
+                    if not self._redis_restart():
+                        try:
+                            os.replace(backup, path)
+                        except OSError:
+                            # Do not let temporary-directory cleanup discard the original.
+                            os.rename(backup, temp + '.recovery')
+                            return public.returnMsg(False, '回滚失败，原配置已保存在 ' + temp + '.recovery')
+                        if self._redis_restart():
+                            return public.returnMsg(False, 'Redis 重启失败，已恢复原配置并重新启动')
+                        return public.returnMsg(False, '已回滚原配置，但 Redis 启动失败，请检查日志')
+            return public.returnMsg(True, 'Redis 配置已保存并重启生效')
+        except BlockingIOError:
+            return public.returnMsg(False, '正在保存 Redis 配置，请稍后重试')
+        except (OSError, UnicodeError):
+            return public.returnMsg(False, 'Redis 配置操作失败，请检查权限、磁盘和服务状态')
+        except ValueError as exc:
+            return public.returnMsg(False, str(exc))
+
+    def GetRedisStatus(self, get):
+        import subprocess
+        conf = self.GetRedisConf(get)
+        if 'port' not in conf:
+            return conf
+        hosts = [s.lstrip('-') for s in conf['bind'].split()]
+        host = '127.0.0.1' if any(s in hosts for s in ('127.0.0.1', '0.0.0.0')) else hosts[0]
+        if host == '::':
+            host = '::1'
+        env = os.environ.copy()
+        env.pop('REDISCLI_AUTH', None)
+        if conf['requirepass']:
+            env['REDISCLI_AUTH'] = conf['requirepass']
+        try:
+            data = subprocess.run([self._redis_cli, '-h', host, '-p', conf['port'], 'info'],
+                                  env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  encoding='utf-8', errors='replace', timeout=8, check=True).stdout
+        except (OSError, subprocess.SubprocessError):
+            return public.returnMsg(False, '无法连接 Redis，请检查服务和端口')
+        if 'tcp_port:' not in data:
+            return public.returnMsg(False, '无法读取 Redis 状态，请检查认证和权限')
         res = [
                'tcp_port',
                'uptime_in_days',    #已运行天数
