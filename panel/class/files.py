@@ -165,40 +165,51 @@ session.save_handler = files'''.format(path, sess_path, sess_path)
 
     # 上传文件
     def UploadFile(self, get):
-        from werkzeug.utils import secure_filename
+        import secrets
+        import stat
         from BTPanel import request
-        if sys.version_info[0] == 2:
-            get.path = get.path.encode('utf-8')
-        if not os.path.exists(get.path):
-            os.makedirs(get.path)
-        f = request.files['zunfile']
-        filename = os.path.join(get.path, f.filename)
-        if sys.version_info[0] == 2:
-            filename = filename.encode('utf-8')
-        s_path = get.path
-        if os.path.exists(filename):
-            s_path = filename
-        p_stat = os.stat(s_path)
-        f.save(filename)
-        os.chown(filename, p_stat.st_uid, p_stat.st_gid)
-        os.chmod(filename, p_stat.st_mode)
-        public.WriteLog('TYPE_FILE', 'FILE_UPLOAD_SUCCESS',
-                        (filename, get['path']))
+        upload = request.files.get('zunfile')
+        if not upload or not self.f_name_check(upload.filename):
+            return public.returnMsg(False, '上传文件名无效')
+        name = upload.filename
+        try:
+            directory = os.path.realpath(get.path)
+            os.makedirs(directory, exist_ok=True)
+            # Anchor all file operations to the same directory, even if it is renamed.
+            parent = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                try:
+                    meta = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                    if not stat.S_ISREG(meta.st_mode):
+                        return public.returnMsg(False, '不能覆盖符号链接或非普通文件')
+                    mode = meta.st_mode & 0o777
+                except FileNotFoundError:
+                    meta = os.fstat(parent)
+                    mode = meta.st_mode & 0o666
+                temp = '.upload-' + secrets.token_hex(16)
+                fd = os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW,
+                             0o600, dir_fd=parent)
+                try:
+                    with os.fdopen(fd, 'wb') as stream:
+                        upload.save(stream)
+                        stream.flush()
+                        os.fchown(fd, meta.st_uid, meta.st_gid)
+                        os.fchmod(fd, mode)
+                    os.replace(temp, name, src_dir_fd=parent, dst_dir_fd=parent)
+                except BaseException:
+                    os.unlink(temp, dir_fd=parent)
+                    raise
+            finally:
+                os.close(parent)
+        except (OSError, ValueError):
+            return public.returnMsg(False, '无法保存上传文件，请检查目标目录和权限')
+        public.WriteLog('TYPE_FILE', 'FILE_UPLOAD_SUCCESS', (os.path.join(directory, name), get.path))
         return public.returnMsg(True, 'FILE_UPLOAD_SUCCESS')
 
-    def f_name_check(self,filename):
-        '''
-            @name 文件名检测2
-            @author hwliang<2021-03-16>
-            @param filename<string> 文件名
-            @return bool
-        '''
-        f_strs = [';','&','<','>']
-        for fs in f_strs:
-            if filename.find(fs) != -1:
-                return False
-        return True
-
+    def f_name_check(self, filename):
+        return (isinstance(filename, str) and bool(filename.strip()) and filename != '.'
+                and '..' not in filename and not os.path.isabs(filename)
+                and not re.search(r'[\x00-\x1f\x7f/\\:;&<>]', filename))
 
     # 上传文件2
     def upload(self, args):
@@ -232,7 +243,20 @@ session.save_handler = files'''.format(path, sess_path, sess_path)
             d_size = os.path.getsize(save_path)
         if d_size != int(args.f_start):
             return d_size
-        f = open(save_path, 'ab')
+        def open_chunk(path, flags):
+            import stat
+            fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                os.close(fd)
+                raise ValueError('无效的上传临时文件')
+            return fd
+        if os.path.islink(save_path):
+            return public.returnMsg(False, '无效的上传临时文件')
+        try:
+            f = open(save_path, 'ab', opener=open_chunk)
+        except (OSError, ValueError):
+            return public.returnMsg(False, '无法写入上传临时文件')
         if 'b64_data' in args:
             import base64
             b64_data = base64.b64decode(args.b64_data)
@@ -246,14 +270,12 @@ session.save_handler = files'''.format(path, sess_path, sess_path)
         if f_size != int(args.f_size):
             return f_size
         new_name = os.path.join(args.f_path, args.f_name)
-        if os.path.exists(new_name):
-            if new_name.find('.user.ini') != -1:
-                public.ExecShell("chattr -i " + new_name)
-            try:
-                os.remove(new_name)
-            except:
-                public.ExecShell("rm -f %s" % new_name)
-        os.renames(save_path, new_name)
+        import subprocess
+        if os.path.islink(new_name):
+            return public.returnMsg(False, '不能覆盖符号链接')
+        if args.f_name == '.user.ini' and os.path.exists(new_name):
+            subprocess.call(['chattr', '-i', os.path.abspath(new_name)])
+        os.replace(save_path, new_name)
         if 'dir_mode' in args and 'file_mode' in args:
             mode_tmp1 = args.dir_mode.split(',')
             public.set_mode(args.f_path, mode_tmp1[0])
@@ -264,8 +286,8 @@ session.save_handler = files'''.format(path, sess_path, sess_path)
 
         else:
             self.set_mode(new_name)
-        if new_name.find('.user.ini') != -1:
-            public.ExecShell("chattr +i " + new_name)
+        if args.f_name == '.user.ini':
+            subprocess.call(['chattr', '+i', os.path.abspath(new_name)])
 
         public.WriteLog('TYPE_FILE', 'FILE_UPLOAD_SUCCESS',
                         (args.f_name, args.f_path))
@@ -1882,43 +1904,12 @@ cd %s
 
     # 安装rar组件
     def install_rar(self, get):
-        unrar_file = '/www/server/rar/unrar'
-        rar_file = '/www/server/rar/rar'
-        bin_unrar = '/usr/local/bin/unrar'
-        bin_rar = '/usr/local/bin/rar'
-        if os.path.exists(unrar_file) and os.path.exists(bin_unrar):
-            try:
-                import rarfile
-            except:
-                public.ExecShell("pip install rarfile")
-            return True
-
-        import platform
-        os_bit = ''
-        if platform.machine() == 'x86_64':
-            os_bit = '-x64'
-        download_url = public.get_url() + '/src/rarlinux'+os_bit+'-5.6.1.tar.gz'
-
-        tmp_file = '/tmp/bt_rar.tar.gz'
-        public.ExecShell('wget -O ' + tmp_file + ' ' + download_url)
-        if os.path.exists(unrar_file):
-            public.ExecShell("rm -rf /www/server/rar")
-        public.ExecShell("tar xvf " + tmp_file + ' -C /www/server/')
-        if os.path.exists(tmp_file):
-            os.remove(tmp_file)
-        if not os.path.exists(unrar_file):
+        # Only use locally provisioned tools and Python dependencies.
+        try:
+            import rarfile
+        except ImportError:
             return False
-
-        if os.path.exists(bin_unrar):
-            os.remove(bin_unrar)
-        if os.path.exists(bin_rar):
-            os.remove(bin_rar)
-
-        public.ExecShell('ln -sf ' + unrar_file + ' ' + bin_unrar)
-        public.ExecShell('ln -sf ' + rar_file + ' ' + bin_rar)
-        public.ExecShell("pip install rarfile")
-        # public.writeFile('data/restart.pl','True')
-        return True
+        return bool(shutil.which('unrar'))
 
     def get_store_data(self):
         data = []
@@ -2170,16 +2161,7 @@ cd %s
     # 安装composer
     def get_composer_bin(self):
         composer_bin = '/usr/bin/composer'
-        download_addr = 'wget -O {} {}/install/src/composer.phper -T 5'.format(composer_bin,public.get_url())
-        if not os.path.exists(composer_bin): 
-            public.ExecShell(download_addr)
-        elif os.path.getsize(composer_bin) < 100:
-            public.ExecShell(download_addr)
-        
-        public.ExecShell('chmod +x {}'.format(composer_bin))
-        if not os.path.exists(composer_bin): 
-            return False
-        return composer_bin
+        return composer_bin if os.path.isfile(composer_bin) and os.access(composer_bin, os.X_OK) else False
 
     # 执行composer
     def exec_composer(self,get):

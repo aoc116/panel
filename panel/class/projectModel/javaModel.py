@@ -326,43 +326,9 @@ class main(projectBase):
             tmp['stype'] = 'uninstall'
         return tmp
 
-    def install_tomcat(self,get):
-        '''
-        @name 安装tomcat版本 
-        @author lkq<2021-08-27>
-        @param get<dict_obj>
-        @param get.version 安装|卸载的版本
-        @param get.type    install ==安装  uninstall ==卸载
-        @return string
-        ''' 
-        tmp_file='/tmp/panelShell2.pl'
-        if not os.path.exists(tmp_file):
-            public.ExecShell("touch /tmp/panelShell2.pl")
-        else:
-            public.ExecShell("echo ""> /tmp/panelShell2.pl")
-        version=str(get.version)
-        os_ver=self.get_os_version(None)
-        if 'type' not in get:
-            return public.returnMsg(False,'参数错误!')
-        type_list=['install','uninstall']
-        if not get.type in type_list:
-            return public.returnMsg(False,'安装卸载只能是install或者uninstall!')
-        if version=="7":
-            if os_ver=='Ubuntu':
-                return public.returnMsg(False,'操作系统不支持!')
-        public.ExecShell("rm -rf /tmp/1.sh && /usr/local/curl/bin/curl -o /tmp/1.sh http://download.bt.cn/install/src/webserver/shell/jdk.sh && bash  /tmp/1.sh %s %s >>%s"%(get.type,version,tmp_file))
-        tomcat_status=self.get_tomcat_version(None)
-        if get.type=='install':
-            if tomcat_status['tomcat'+version]['status']:
-                return public.returnMsg(True,'安装成功!')
-            else:
-                return public.returnMsg(False,'安装失败!')
-        else:
-            if not tomcat_status['tomcat'+version]['status']:
-                return public.returnMsg(True,'卸载成功!')
-            else:
-                return public.returnMsg(False,'卸载失败!')
-        
+    def install_tomcat(self, get):
+        return public.returnMsg(False, '已禁用远程脚本，请通过 dnf 或 apt 管理 JDK 和 Tomcat。')
+
     def xml_init(self, path):
         '''
         @name 初始化XML文件

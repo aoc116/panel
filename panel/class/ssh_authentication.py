@@ -86,24 +86,17 @@ class ssh_authentication:
         if not check2: return False
         check=check2.split()
         if len(check)<3: return False
-        if os.path.exists(check[2]):
-            #判断文件大小
-            if os.path.getsize(check[2])<10240:
-                self.install_pam_python(check)
-                return self.isPamSoExists()
-            return check2
-        else:
-            self.install_pam_python(check)
-            return self.isPamSoExists()
+        try:
+            info = os.stat(check[2])
+            if (os.path.isfile(check[2]) and info.st_uid == 0 and
+                    not info.st_mode & 0o022 and info.st_size >= 10240):
+                return check2
+        except OSError:
+            pass
+        return False
 
-    #安装pam_python
-    def install_pam_python(self,check):
-        so_path=check[2]
-        so_name=check[2].split('/')[-1]
-        public.ExecShell('/usr/local/curl/bin/curl -o %s http://download.bt.cn/btwaf_rule/pam_python_so/%s'%(so_path,so_name))
-        public.ExecShell("chmod 600 " + so_path)
-        return True
-    
+    _pam_error = '缺少可信的 SSH PAM 模块，请通过 dnf 或 apt 安装并核实模块路径。已禁用远程下载。'
+
     #开启双因子认证
     def start_ssh_authentication(self):
         check=self.isPamSoExists()
@@ -247,7 +240,7 @@ class ssh_authentication:
     def start_ssh_authentication_two_factors(self):
         if not self.get_pam_dir():return public.returnMsg(False,'不支持该系统')
         check=self.isPamSoExists()
-        if not check:return 'False'
+        if not check: return public.returnMsg(False, self._pam_error)
         if not self.check_ssh_login_user():
             self.set_ssh_login_user()
         if not self.check_ssh_authentication():
@@ -297,26 +290,14 @@ class ssh_authentication:
         config_data2=config_data.split()
         ret={}
         ret['so_path']=config_data2[2].split('/')[-1]
-        if os.path.exists(config_data2[2]):
-            ret['so_status']=True
-        else:
-            ret['so_status']=False
+        ret['so_status'] = bool(self.isPamSoExists())
         return public.returnMsg(True,ret)
 
     def download_so(self):
-        '''下载so文件'''
-        if not self.get_pam_dir():return public.returnMsg(False,'不支持该系统')
-        config_data=self.get_pam_dir()
-        if not config_data:return False
-        config_data=config_data.split()
-        self.install_pam_python(config_data)
-        #判断下载的文件大小
-        if os.path.exists(config_data[2]) :
-            if os.path.getsize(config_data[2])>10240:
-                return public.returnMsg(True,"下载文件成功")
-        return public.returnMsg(False,"下载失败")
+        if self.isPamSoExists():
+            return public.returnMsg(True, '本地 PAM 模块已存在')
+        return public.returnMsg(False, self._pam_error)
 
-        #获取Linux系统的主机名
     def get_pin(self):
         import platform,time
         data=platform.uname()

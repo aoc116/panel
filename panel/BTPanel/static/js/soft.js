@@ -570,7 +570,7 @@ var soft = {
       //   }
       //   tips_info.addClass('showprofun').find('.btn-ground').append(btn)
       //   $(el).append(tips_info);
-      explain.text('专业版、企业版及第三方插件安装包已放在TG群组，支持在面板离线模式下安装，请进群后根据需求自行下载并导入安装。群组：https://t.me/hostpanelg');
+      explain.text('请先核验插件来源与完整性，再导入本地安装包。');
         btn_ground = soft.render_tips_btn(btn_ground, [
           {
             title: '导入插件',

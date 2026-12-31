@@ -68,7 +68,6 @@ class btkill:
             time.sleep(3);
         print('=======================================')
         print("查杀完成, 共查杀["+str(num)+"]个异常进程!")
-        print("官网: https://t.me/hostpanelg")
 
 
 

@@ -153,39 +153,49 @@ class panelPlugin:
                     if not self.check_dependnet(versionInfo['dependnet']): return public.returnMsg(False,'依赖以下软件,请先安装[%s]' % versionInfo['dependnet'])
         
         if pluginInfo['type'] != 5:
-            result = self.install_sync(pluginInfo,get)
-        else:
-            result = self.install_async(pluginInfo,get)
+            return self.install_sync(pluginInfo, get)
+        return self.install_async(pluginInfo, get)
+
+    def _local_plugin(self, info, action):
+        """Only execute a locally provisioned entry point, never a downloaded script."""
+        import shutil
+        import stat
+        name = info.get('name')
+        if (not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', name)
+                or '..' in name or action not in ('install', 'uninstall')):
+            return public.returnMsg(False, '插件名称或操作无效')
+        root = os.path.abspath(self.__install_path)
+        folder = os.path.join(root, name)
+        script = os.path.join(folder, 'install.sh')
+        if action == 'uninstall' and os.path.lexists(os.path.join(folder, 'uninstall.sh')):
+            script = os.path.join(folder, 'uninstall.sh')
         try:
-            if 'status' in result:
-                if result['status']:
-                    public.httpPost(public.GetConfigValue('home') + '/api/panel/plugin_total',{"pid":pluginInfo['id'],'p_name':pluginInfo['name']},3)
-        except:pass
-        return result
-    
-    #同步安装
-    def install_sync(self,pluginInfo,get):
-        if 'download' in pluginInfo['versions'][0]:
-            tmp_path = '/www/server/panel/temp'
-            if not os.path.exists(tmp_path): os.makedirs(tmp_path,mode=384)
-            public.ExecShell("rm -rf " + tmp_path + '/*')
-            toFile = tmp_path + '/' + pluginInfo['name'] + '.zip'
-            public.downloadFile('https://www.bt.cn/api/Pluginother/get_file?fname=' + pluginInfo['versions'][0]['download'],toFile)
-            if public.FileMd5(toFile) != pluginInfo['versions'][0]['md5']: return public.returnMsg(False,'文件Hash校验失败,停止安装!')
-            update = False
-            if os.path.exists(pluginInfo['install_checks']): update =pluginInfo['versions'][0]['version_msg']
-            return self.update_zip(None,toFile,update)
-        else:
-            download_url = public.get_url() + '/install/plugin/' + pluginInfo['name'] + '/install.sh'
-            toFile = '/tmp/%s.sh' % pluginInfo['name']
-            public.downloadFile(download_url,toFile)
-            self.set_pyenv(toFile)
-            public.ExecShell('/bin/bash ' + toFile + ' install &> /tmp/panelShell.pl')
-            if os.path.exists(pluginInfo['install_checks']):
-                public.WriteLog('TYPE_SETUP','PLUGIN_INSTALL_LIB',(pluginInfo['title'],))
-                if os.path.exists(toFile): os.remove(toFile)
-                return public.returnMsg(True,'PLUGIN_INSTALL_SUCCESS')
-            return public.returnMsg(False,'安装失败!')
+            for path in (root, folder, script):
+                st = os.lstat(path)
+                expected = stat.S_ISREG if path == script else stat.S_ISDIR
+                if (not expected(st.st_mode) or st.st_uid not in (0, os.geteuid())
+                        or st.st_mode & 0o022):
+                    return public.returnMsg(False, '插件目录或脚本的类型、属主或权限不安全')
+            if not st.st_size:
+                return public.returnMsg(False, '本地插件脚本为空')
+            env = os.environ.copy()
+            env['PATH'] = '/www/server/panel/pyenv/bin:' + env.get('PATH', os.defpath)
+            env.pop('BASH_ENV', None)
+            subprocess.run(['/bin/bash', '-n', script], cwd=folder, env=env, check=True)
+            subprocess.run(['/bin/bash', script, action], cwd=folder, env=env, check=True)
+            if action == 'uninstall' and os.path.exists(folder):
+                shutil.rmtree(folder)
+        except FileNotFoundError:
+            return public.returnMsg(False, '缺少本地插件脚本，请先部署经核验的 plugin/{}/install.sh'.format(name))
+        except (OSError, subprocess.CalledProcessError):
+            return public.returnMsg(False, '本地插件操作失败，请检查脚本和目录权限')
+        installing = action == 'install'
+        public.WriteLog('TYPE_SETUP', 'PLUGIN_INSTALL_LIB' if installing else 'PLUGIN_UNINSTALL_SOFT',
+                        (info.get('title') or name,))
+        return public.returnMsg(True, 'PLUGIN_INSTALL_SUCCESS' if installing else 'PLUGIN_UNINSTALL')
+
+    def install_sync(self, pluginInfo, get):
+        return self._local_plugin(pluginInfo, 'install')
 
     #设置Python环境变量
     def set_pyenv(self,filename):
@@ -243,23 +253,7 @@ class panelPlugin:
         pluginInfo = self.get_soft_find(get.sName)
         if not pluginInfo: return public.returnMsg(False,'指定插件不存在!')
         if pluginInfo['type'] != 5:
-            pluginPath = self.__install_path + '/' + pluginInfo['name']
-            if pluginInfo['type'] != 6:
-                download_url = session['download_url'] + '/install/plugin/' + pluginInfo['name'] + '/install.sh'
-                toFile = '/tmp/%s.sh' % pluginInfo['name']
-                public.downloadFile(download_url,toFile)
-                self.set_pyenv(toFile)
-                if os.path.exists(toFile):
-                    if os.path.getsize(toFile) > 100:
-                        public.ExecShell('/bin/bash ' + toFile + ' uninstall')
-            
-            if os.path.exists(pluginPath + '/install.sh'):
-                self.set_pyenv(pluginPath + '/install.sh')
-                public.ExecShell('/bin/bash ' + pluginPath + '/install.sh uninstall')
-
-            if os.path.exists(pluginPath): public.ExecShell('rm -rf ' + pluginPath)
-            public.WriteLog('TYPE_SETUP','PLUGIN_UNINSTALL_SOFT',(pluginInfo['title'],))
-            return public.returnMsg(True,'PLUGIN_UNINSTALL')
+            return self._local_plugin(pluginInfo, 'uninstall')
         else:
 
             if pluginInfo['name'] == 'mysql':
@@ -1264,18 +1258,7 @@ class panelPlugin:
             return public.returnMsg(False, '无效的插件元数据')
         
         if pluginInfo['tip'] == 'lib':
-            if not os.path.exists(self.__install_path + '/' + pluginInfo['name']): public.ExecShell('mkdir -p ' + self.__install_path + '/' + pluginInfo['name'])
-            if not 'download_url' in session: session['download_url'] = public.get_url()
-            download_url = session['download_url'] + '/install/plugin/' + pluginInfo['name'] + '/install.sh'
-            toFile = self.__install_path + '/' + pluginInfo['name'] + '/install.sh'
-            public.downloadFile(download_url,toFile)
-            self.set_pyenv(toFile)
-            public.ExecShell('/bin/bash ' + toFile + ' install')
-            if self.checksSetup(pluginInfo['name'],pluginInfo['checks'],pluginInfo['versions'])[0]['status'] or os.path.exists(self.__install_path + '/' + get.name):
-                public.WriteLog('TYPE_SETUP','PLUGIN_INSTALL_LIB',(pluginInfo['title'],))
-                #public.ExecShell('rm -f ' + toFile);
-                return public.returnMsg(True,'PLUGIN_INSTALL_SUCCESS')
-            return public.returnMsg(False,'PLUGIN_INSTALL_ERR')
+            return self._local_plugin(pluginInfo, 'install')
         else:
             import db,time
             issue = public.readFile('/etc/issue')
@@ -1316,23 +1299,7 @@ class panelPlugin:
             return public.returnMsg(False, '无效的插件元数据')
         
         if pluginInfo['tip'] == 'lib':
-            if not os.path.exists(self.__install_path+ '/' + pluginInfo['name']): public.ExecShell('mkdir -p ' + self.__install_path + '/' + pluginInfo['name'])
-            download_url = session['download_url'] + '/install/plugin/' + pluginInfo['name'] + '/install.sh'
-            toFile = self.__install_path + '/' + pluginInfo['name'] + '/uninstall.sh'
-            public.downloadFile(download_url,toFile)
-            self.set_pyenv(toFile)
-            public.ExecShell('/bin/bash ' + toFile + ' uninstall')
-            public.ExecShell('rm -rf ' + session['download_url'] + '/install/plugin/' + pluginInfo['name'])
-            pluginPath = self.__install_path + '/' + pluginInfo['name']
-            
-            if os.path.exists(pluginPath + '/install.sh'):
-                public.ExecShell('/bin/bash ' + pluginPath + '/install.sh uninstall')
-                
-            if os.path.exists(pluginPath):
-                public.ExecShell('rm -rf ' + pluginPath)
-                
-            public.WriteLog('TYPE_SETUP','PLUGIN_UNINSTALL_SOFT',(pluginInfo['title'],))
-            return public.returnMsg(True,'PLUGIN_UNINSTALL')
+            return self._local_plugin(pluginInfo, 'uninstall')
         else:
             get.type = '0'
             issue = public.readFile('/etc/issue')
@@ -1992,13 +1959,31 @@ class panelPlugin:
 
     #导入插件包
     def input_zip(self,get):
-        if not os.path.exists(get.tmp_path): return public.returnMsg(False,'临时文件不存在,请重新上传!')
-        plugin_path = '/www/server/panel/plugin/' + get.plugin_name
-        if not os.path.exists(plugin_path): os.makedirs(plugin_path)
-        public.ExecShell("\cp -a -r " + get.tmp_path + '/* ' + plugin_path + '/')
-        public.ExecShell('chmod -R 600 ' + plugin_path)
-        self.set_pyenv(plugin_path + '/install.sh')
-        public.ExecShell('cd ' + plugin_path + ' && bash install.sh install &> /tmp/panelShell.pl')
+        import shutil
+        name = get.plugin_name
+        if not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', name) or '..' in name:
+            return public.returnMsg(False, '插件名称无效')
+        temp_root = os.path.realpath('/www/server/panel/temp')
+        src = os.path.realpath(get.tmp_path)
+        plugin_path = os.path.abspath(os.path.join(self.__install_path, name))
+        if (os.path.commonpath((temp_root, src)) != temp_root or
+                not os.path.isfile(os.path.join(src, 'install.sh')) or
+                os.path.realpath(plugin_path) != plugin_path):
+            return public.returnMsg(False, '本地插件路径无效，请重新上传')
+        try:
+            for directory, dirs, files in os.walk(src):
+                for entry in dirs + files:
+                    item = os.path.join(directory, entry)
+                    if os.path.islink(item) or not (os.path.isfile(item) or os.path.isdir(item)):
+                        return public.returnMsg(False, '安装包内包含链接或特殊文件')
+            os.makedirs(plugin_path, mode=0o700, exist_ok=True)
+            subprocess.run(['cp', '-R', '--no-preserve=ownership', '--', src + '/.', plugin_path],
+                           check=True)
+            result = self._local_plugin({'name': name}, 'install')
+            if not result.get('status'):
+                return result
+        except (OSError, subprocess.CalledProcessError):
+            return public.returnMsg(False, '导入插件失败')
         p_info = public.ReadFile(plugin_path + '/info.json')
         public.ExecShell("rm -rf /www/server/panel/temp/*")
         if p_info:

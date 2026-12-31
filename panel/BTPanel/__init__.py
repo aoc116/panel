@@ -175,6 +175,14 @@ if admin_path in admin_path_checks: admin_path = '/bt'
 # ===================================Flask HOOK========================#
 
 # Flask请求勾子
+@app.after_request
+def panel_security_headers(response):
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Referrer-Policy'] = 'same-origin'
+    return response
+
+
 @app.before_request
 def request_check():
     g.request_time = time.time()
@@ -1022,9 +1030,10 @@ def login():
     # 面板登录接口
     if os.path.exists('install.pl'): return redirect('/install')
     global admin_check_auth, admin_path, route_path
-    is_auth_path = False
-    if admin_path != '/bt' and os.path.exists(admin_path_file) and not 'admin_auth' in session:
-        is_auth_path = True
+    if (admin_path != '/bt' and os.path.exists(admin_path_file)
+            and not session.get('admin_auth')
+            and request.path not in (route_path, route_path + '/')):
+        return render_template('autherr.html'), 403
     # 登录输入验证
     if request.method == method_post[0]:
         v_list = ['username', 'password', 'code', 'vcode', 'cdn_url']
@@ -1080,16 +1089,6 @@ def login():
                     pass
             g.dologin = True
             return redirect(login_path)
-
-    if is_auth_path:
-        if route_path != request.path and route_path + '/' != request.path:
-            referer = request.headers.get('Referer', 'err')
-            referer_tmp = referer.split('/')
-            referer_path = referer_tmp[-1]
-            if referer_path == '' and len(referer_tmp) > 1:
-                referer_path = referer_tmp[-2]
-            if route_path != '/' + referer_path:
-                return render_template('autherr.html')
 
     session['admin_auth'] = True
     comReturn = common.panelSetup().init()
@@ -1748,6 +1747,11 @@ def get_js_random():
     return js_random
 
 # 获取输入数据
+def _api_time_valid(value):
+    return (isinstance(value, str) and re.fullmatch(r'[0-9]{1,11}', value) is not None
+            and abs(int(time.time()) - int(value)) <= 300)
+
+
 def get_input():
     data = public.dict_obj()
     exludes = ['blob']
@@ -1769,6 +1773,11 @@ def get_input():
     if 'form_data' in g:
         for k in g.form_data.keys():
             data[k] = str(g.form_data[k])
+
+    # common.get_sk() reads here both before and after decrypting mobile form_data.
+    if hasattr(data, 'request_token') and hasattr(data, 'request_time'):
+        if not _api_time_valid(data.request_time):
+            abort(403)
 
     if not hasattr(data, 'data'): data.data = []
     return data

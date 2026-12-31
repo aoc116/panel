@@ -140,8 +140,6 @@ def control_init():
     if os.path.exists("/www/server/mysql"):
         public.ExecShell("chown mysql:mysql /etc/my.cnf;chmod 600 /etc/my.cnf")
     public.ExecShell("rm -rf /www/server/panel/temp/*")
-    if not public.is_debug():
-        public.ExecShell("rm -f /www/server/panel/class/pluginAuth.py")
     stop_path = '/www/server/stop'
     if not os.path.exists(stop_path):
         os.makedirs(stop_path)
@@ -341,14 +339,9 @@ def set_pma_access():
 
 #尝试升级到独立环境
 def update_py37():
-    pyenv='/www/server/panel/pyenv/bin/python'
-    pyenv_exists='/www/server/panel/data/pyenv_exists.pl'
-    if os.path.exists(pyenv) or os.path.exists(pyenv_exists): return False
-    download_url = public.get_url()
-    public.ExecShell("nohup curl {}/install/update_panel.sh|bash &>/tmp/panelUpdate.pl &".format(download_url))
-    public.writeFile(pyenv_exists,'True')
-    return True
-    
+    return public.returnMsg(False, '已跳过自动更新，请使用自有仓库的面板升级流程。')
+
+
 def test_ping():
     _f = '/www/server/panel/data/ping_token.pl'
     if os.path.exists(_f): os.remove(_f)

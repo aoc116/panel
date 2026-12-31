@@ -390,7 +390,7 @@ def GetConfigValue(key):
     '''
     config = GetConfig()
     if not key in config.keys(): 
-        if key == 'download': return 'https://download.bt.cn'
+        if key == 'download': return get_url()
         return None
     return config[key]
 
@@ -603,57 +603,10 @@ def get_timeout(url,timeout=3):
         return result,int((time.time() - start) * 1000 - 500)
     except: return 0,False
 
-def get_url(timeout = 0.5):
-    return 'https://download.bt.cn'
-
-    import json
-    try:
-        pkey = 'node_url'
-        node_url =  cache_get(pkey)
-        if node_url: return node_url
-        nodeFile = 'data/node.json'
-        node_list = json.loads(readFile(nodeFile))
-        mnode1 = []
-        mnode2 = []
-        mnode3 = []
-        new_node_list = {}
-        for node in node_list:
-            node['net'],node['ping'] = get_timeout(node['protocol'] + node['address'] + ':' + node['port'] + '/net_test',1)
-            new_node_list[node['address']] = node['ping']
-            if not node['ping']: continue
-            if node['ping'] < 100:      #当响应时间<100ms且可用带宽大于1500KB时
-                if node['net'] > 1500:
-                    mnode1.append(node)
-                elif node['net'] > 1000:
-                    mnode3.append(node)
-            else:
-                if node['net'] > 1000:  #当响应时间>=100ms且可用带宽大于1000KB时
-                    mnode2.append(node)
-            if node['ping'] < 100:
-                if node['net'] > 3000: break #有节点可用带宽大于3000时，不再检查其它节点
-        if mnode1: #优选低延迟高带宽
-            mnode = sorted(mnode1,key= lambda  x:x['net'],reverse=True)
-        elif mnode3: #备选低延迟，中等带宽
-            mnode = sorted(mnode3,key= lambda  x:x['net'],reverse=True)
-        else: #终选中等延迟，中等带宽
-            mnode = sorted(mnode2,key= lambda  x:x['ping'],reverse=False)
-        
-        if not mnode: return 'http://download.bt.cn'
-
-        new_node_keys = new_node_list.keys()
-        for i in range(len(node_list)):
-            if node_list[i]['address'] in new_node_keys:
-                node_list[i]['ping'] = new_node_list[node_list[i]['address']]
-            else:
-                node_list[i]['ping'] = 500
-
-        new_node_list = sorted(node_list,key=lambda x: x['ping'],reverse=False)
-        writeFile(nodeFile,json.dumps(new_node_list))
-        node_url = mnode[0]['protocol'] + mnode[0]['address'] + ':' + mnode[0]['port']
-        cache_set(pkey,node_url,86400)
-        return node_url
-    except:
-        return 'http://download.bt.cn'
+def get_url(timeout=0.5):
+    default = 'https://raw.githubusercontent.com/aoc116/panel/main'
+    mirror = (os.environ.get('PANEL_MIRROR') or default).rstrip('/')
+    return mirror if mirror.startswith('https://') else default
 
 
 #过滤输入
@@ -1021,134 +974,13 @@ def getDate(format='%Y-%m-%d %X'):
 
 #处理MySQL配置文件
 def CheckMyCnf():
-    import os;
-    confFile = '/etc/my.cnf'
-    if os.path.exists(confFile): 
-        conf = readFile(confFile)
-        if conf.find('[mysqld]') != -1: return True
-    versionFile = '/www/server/mysql/version.pl'
-    if not os.path.exists(versionFile): return False
-    
-    versions = ['5.1','5.5','5.6','5.7','8.0','AliSQL']
-    version = readFile(versionFile)
-    for key in versions:
-        if key in version:
-            version = key
-            break
-    
-    shellStr = '''
-#!/bin/bash
-PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
-export PATH
-
-CN='dg2.bt.cn'
-HK='download.bt.cn'
-HK2='103.224.251.67'
-US='128.1.164.196'
-sleep 0.5;
-CN_PING=`ping -c 1 -w 1 $CN|grep time=|awk '{print $7}'|sed "s/time=//"`
-HK_PING=`ping -c 1 -w 1 $HK|grep time=|awk '{print $7}'|sed "s/time=//"`
-HK2_PING=`ping -c 1 -w 1 $HK2|grep time=|awk '{print $7}'|sed "s/time=//"`
-US_PING=`ping -c 1 -w 1 $US|grep time=|awk '{print $7}'|sed "s/time=//"`
-
-echo "$HK_PING $HK" > ping.pl
-echo "$HK2_PING $HK2" >> ping.pl
-echo "$US_PING $US" >> ping.pl
-echo "$CN_PING $CN" >> ping.pl
-nodeAddr=`sort -V ping.pl|sed -n '1p'|awk '{print $2}'`
-if [ "$nodeAddr" == "" ];then
-    nodeAddr=$HK
-fi
-
-Download_Url=http://$nodeAddr:5880
-
-
-MySQL_Opt()
-{
-    MemTotal=`free -m | grep Mem | awk '{print  $2}'`
-    if [[ ${MemTotal} -gt 1024 && ${MemTotal} -lt 2048 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 32M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 128#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 768K#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 768K#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 8M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 16#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 16M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 32M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 128M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 32M#" /etc/my.cnf
-    elif [[ ${MemTotal} -ge 2048 && ${MemTotal} -lt 4096 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 64M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 256#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 1M#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 1M#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 16M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 32#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 32M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 64M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 256M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 64M#" /etc/my.cnf
-    elif [[ ${MemTotal} -ge 4096 && ${MemTotal} -lt 8192 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 128M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 512#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 2M#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 2M#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 32M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 64#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 64M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 64M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 512M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 128M#" /etc/my.cnf
-    elif [[ ${MemTotal} -ge 8192 && ${MemTotal} -lt 16384 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 256M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 1024#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 4M#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 4M#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 64M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 128#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 128M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 128M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 1024M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 256M#" /etc/my.cnf
-    elif [[ ${MemTotal} -ge 16384 && ${MemTotal} -lt 32768 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 512M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 2048#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 8M#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 8M#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 128M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 256#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 256M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 256M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 2048M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 512M#" /etc/my.cnf
-    elif [[ ${MemTotal} -ge 32768 ]]; then
-        sed -i "s#^key_buffer_size.*#key_buffer_size = 1024M#" /etc/my.cnf
-        sed -i "s#^table_open_cache.*#table_open_cache = 4096#" /etc/my.cnf
-        sed -i "s#^sort_buffer_size.*#sort_buffer_size = 16M#" /etc/my.cnf
-        sed -i "s#^read_buffer_size.*#read_buffer_size = 16M#" /etc/my.cnf
-        sed -i "s#^myisam_sort_buffer_size.*#myisam_sort_buffer_size = 256M#" /etc/my.cnf
-        sed -i "s#^thread_cache_size.*#thread_cache_size = 512#" /etc/my.cnf
-        sed -i "s#^query_cache_size.*#query_cache_size = 512M#" /etc/my.cnf
-        sed -i "s#^tmp_table_size.*#tmp_table_size = 512M#" /etc/my.cnf
-        sed -i "s#^innodb_buffer_pool_size.*#innodb_buffer_pool_size = 4096M#" /etc/my.cnf
-        sed -i "s#^innodb_log_file_size.*#innodb_log_file_size = 1024M#" /etc/my.cnf
-    fi
-}
-
-wget -O /etc/my.cnf $Download_Url/install/conf/mysql-%s.conf -T 5
-chmod 644 /etc/my.cnf
-MySQL_Opt
-''' % (version,)
-    ExecShell(shellStr)
-    #判断是否迁移目录
-    if os.path.exists('data/datadir.pl'):
-        newPath = readFile('data/datadir.pl')
-        if os.path.exists(newPath):
-            mycnf = readFile('/etc/my.cnf')
-            mycnf = mycnf.replace('/www/server/data',newPath)
-            writeFile('/etc/my.cnf',mycnf)
-    WriteLog('TYPE_SOFE', 'MYSQL_CHECK_ERR')
-    return True
+    # 不使用未经验证的远程模板覆盖本机数据库配置。
+    conf = readFile('/etc/my.cnf') if os.path.isfile('/etc/my.cnf') else ''
+    if conf and '[mysqld]' in conf:
+        return True
+    if os.path.isfile('/www/server/mysql/version.pl'):
+        WriteLog('TYPE_SOFE', 'MYSQL_CHECK_ERR')
+    return False
 
 
 def GetSSHPort():
@@ -3195,16 +3027,7 @@ def get_plugin_find(upgrade_plugin_name = None):
         @param upgrade_plugin_name<string> 插件名称
         @return dict
     '''
-    from pluginAuth import Plugin
-    
-    plugin_list_data = Plugin(False).get_plugin_list()
-
-    for p_data_info in plugin_list_data['list']:
-        if p_data_info['name'] == upgrade_plugin_name: 
-            upgrade_plugin_name = p_data_info['name']
-            return p_data_info
-
-    return get_plugin_info(upgrade_plugin_name)
+    return {}
 
 
 def get_plugin_info(upgrade_plugin_name):
@@ -3230,25 +3053,7 @@ def download_main(upgrade_plugin_name,upgrade_version):
         @param upgrade_version<string> 插件版本
         @return void
     '''
-    import requests,shutil
-    plugin_path = get_plugin_path()
-    tmp_path = '{}/temp'.format(get_panel_path())
-    download_d_main_url = 'https://api.bt.cn/down/download_plugin_main'
-    pdata = get_user_info()
-    pdata['name'] = upgrade_plugin_name
-    pdata['version'] = upgrade_version
-    pdata['os'] = 'Linux'
-    download_res = requests.post(download_d_main_url,pdata,timeout=30,headers=get_requests_headers())
-    filename = '{}/{}.py'.format(tmp_path,upgrade_plugin_name)
-    with open(filename,'wb+') as save_script_f:
-        save_script_f.write(download_res.content)
-        save_script_f.close()
-    if md5(download_res.content) != download_res.headers['Content-md5']:
-        raise PanelError('插件安装包HASH校验失败')
-    dst_file = '{plugin_path}/{plugin_name}/{plugin_name}_main.py'.format(plugin_path=plugin_path,plugin_name = upgrade_plugin_name)
-    shutil.copyfile(filename,dst_file)
-    if os.path.exists(filename): os.remove(filename)
-    WriteLog('软件管理',"检测到插件[{}]程序文件异常，已尝试自动修复!".format(get_plugin_info(upgrade_plugin_name)['title']))
+    raise PanelError('已禁用远程插件修复，请从可信的本地备份恢复插件。')
 
 
 def get_plugin_bin(plugin_save_file,plugin_timeout):
@@ -3631,19 +3436,8 @@ def flush_plugin_list():
         @author hwliang<2021-07-22>
         @return bool
     '''
-    try:
-        skey = 'TNaMJdG3mDHKRS6Y'
-        from BTPanel import cache
-        from pluginAuth import Plugin
-        if cache.get(skey): cache.delete(skey)
-        Plugin(False).get_plugin_list(True)
-        return True
-    except:
-        from panelPlugin import panelPlugin
-        get = dict_obj()
-        get.force = 1
-        panelPlugin().get_cloud_list(get)
-        return True
+    # No proprietary plugin cache is maintained in this build.
+    return True
 
 
 def get_session_timeout():

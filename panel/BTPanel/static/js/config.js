@@ -137,7 +137,7 @@ $('#panel_verification').click(function(){
 						<li style="color:red;">如果无法验证，命令行输入"bt 24" 取消动态口令认证</li>\
 						<li>开启服务后，请立即绑定，以免出现面板不能访问。</li>\
 						<li>请先下载谷歌认证器(Authenticator)，并完成安装和初始化</li>\
-						<li>基于google Authenticator 开发,如遇到问题请点击<a target="_blank" class="btlink" href="https://t.me/hostpanelg">了解详情</a></li>\
+						<li>请使用身份验证器扫描二维码，并妥善保存恢复信息。</li>\
 					</ul>\
 				</div>\
 				<div class="details" style="width: 90%;margin-bottom:10px;">\

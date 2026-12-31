@@ -3130,7 +3130,6 @@ var site = {
                                                     '</td><td style="text-align:right;">' + (function() {
                                                         if (item.certId == '') {
                                                             var html = '';
-                                                            if (item.install) html += '<a href="' + item.qq + '" class="btlink options_ssl" target="_blank">人工服务</a>&nbsp;&nbsp;|&nbsp;&nbsp;';
                                                             html += '<a href="javascript:;" class="btlink options_ssl"  data-type="perfect_user_info">完善资料</a>';
                                                             return html;
                                                         } else if (item.status === 1) {
@@ -3140,7 +3139,6 @@ var site = {
                                                                     return '<a href="javascript:;" data-type="deploy_ssl" class="btlink options_ssl">部署</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="/ssl?action=download_cert&oid=' + item.oid + '" data-type="download_ssl" class="btlink options_ssl">下载</a>'
                                                                     break;
                                                                 case "PENDING": //申请中
-                                                                    if (item.install) html += '<a href="' + item.qq + '" class="btlink options_ssl" target="_blank">人工服务</a>&nbsp;&nbsp;|&nbsp;&nbsp;';
                                                                     html += '<a href="javascript:;" data-type="verify_order" class="btlink options_ssl">验证</a>';
                                                                     return html;
                                                                     break;
@@ -3151,7 +3149,6 @@ var site = {
                                                                     return '<a href="javascript:;" data-type="info_order" class="btlink options_ssl">详情</a>';
                                                                     break;
                                                                 default:
-                                                                    if (item.install) html += '<a href="' + item.qq + '" class="btlink options_ssl" target="_blank">人工服务</a>&nbsp;&nbsp;|&nbsp;&nbsp;';
                                                                     html += '<a href="javascript:;" data-type="verify_order" class="btlink options_ssl">验证</a>';
                                                                     return html;
                                                                     break;
@@ -3166,7 +3163,6 @@ var site = {
                                     robj.append('<div style="margin-bottom: 10px;" class="alert alert-success">此品牌证书适合生产项目使用，官网也是用这款证书，性价比高，推荐使用</div>\
                                         <div class= "mtb10" >\
                                         <button class="btn btn-success btn-sm btn-title ssl_business_application" type="button">申请证书</button>\
-                                        <span class="ml5"><a href="http://q.url.cn/CDfQPS?_type=wpa&amp;qidian=true" target="_blank" class="btlink"><img src="https://pub.idqqimg.com/qconn/wpa/button/button_old_41.gif" style="margin-right:5px;margin-left:3px;vertical-align: -1px;">售前客服: 3007255432</a></span>\
                                         <div class="divtable mtb10 ssl_order_list"  style="height: 290px;overflow-y: auto;">\
                                             <table class="table table-hover" id="ssl_order_list">\
                                                 <thead><tr><th width="120px">域名</th><th  width="220px">证书类型</th><th>到期时间</th><th>状态</th><th style="text-align:right;">操作</th></tr></thead>\
@@ -3213,7 +3209,7 @@ var site = {
                                                         switch (index) {
                                                             case 0:
                                                                 if (list.length > config.limit) {
-                                                                    set_info_tips(el, { msg: '多域名证书当前支持' + config.limit + '个域名，如需添加，请联系客服咨询！', color: 'red' });
+                                                                    set_info_tips(el, { msg: '多域名证书当前支持' + config.limit + '个域名。', color: 'red' });
                                                                     status = false;
                                                                 } else if (list.length == 1) {
                                                                     set_info_tips(el, { msg: '当前为多域名证书(当前支持' + config.limit + '个域名)，至少需要2个域名或多个域名！', color: 'red' });
@@ -3228,7 +3224,7 @@ var site = {
                                                                 break;
                                                             case 2:
                                                                 if (list.length > config.limit) {
-                                                                    set_info_tips(el, { msg: '多域名通配符证书支持' + config.limit + '个域名，如需添加，请联系客服咨询！！', color: 'red' });
+                                                                    set_info_tips(el, { msg: '多域名通配符证书支持' + config.limit + '个域名。', color: 'red' });
                                                                     status = false;
                                                                 } else if (list.length == 1) {
                                                                     set_info_tips(el, { msg: '当前为多域名通配符(当前支持' + config.limit + '个域名)，需要2个域名或多个域名！', color: 'red' });
@@ -3392,9 +3388,9 @@ var site = {
                                                 domains.push(item['domainName']);
                                             });
                                             if (type) {
-                                                info = { fileName: rdata.DCVfileName, fileContent: rdata.DCVfileContent, filePath: '/.well-known/pki-validation/', paths: res.paths, kfqq: res.kfqq };
+                                                info = { fileName: rdata.DCVfileName, fileContent: rdata.DCVfileContent, filePath: '/.well-known/pki-validation/', paths: res.paths };
                                             } else {
-                                                info = { dnsHost: rdata.DCVdnsHost, dnsType: rdata.DCVdnsType, dnsValue: rdata.DCVdnsValue, paths: res.paths, kfqq: res.kfqq };
+                                                info = { dnsHost: rdata.DCVdnsHost, dnsType: rdata.DCVdnsType, dnsValue: rdata.DCVdnsValue, paths: res.paths };
                                             }
                                             if (is_success) {
                                                 is_success({ type: type, domains: domains, info: info });
@@ -3481,7 +3477,7 @@ var site = {
                                                 <div class="parsing_parem"><div class="parsing_title">文件名：</div><div class="parsing_info"><input type="text" name="fileName" class="parsing_input" value="' + data.info.fileName + '" readonly="readonly" style="width:350px;"/><span class="parsing_icon" data-clipboard-text="' + data.info.fileName + '">复制</span></div></div>\
                                                 <div class="parsing_parem"><div class="parsing_title" style="vertical-align: top;">文件内容：</div><div class="parsing_info"><textarea name="fileValue"  class="parsing_textarea" readonly="readonly" style="width:350px;">' + data.info.fileContent + '</textarea><span class="parsing_icon" style="display: block;width: 60px;border-radius: 3px;" data-clipboard-text="' + data.info.fileContent + '">复制</span></div></div>' +
                                                 check_html +
-                                                '<div class="parsing_tips" style="font-size:13px;line-height: 24px;">· 请确保以上列表所有项都验证成功后点击【验证域名】重新提交验证</br>· 如长时间验证不通过，请通过【修改验证方式】更改为【DNS验证】</br>· SSL添加文件验证方式 ->> <a href="#" target="_blank" class="btlink" >查看教程</a> <span style="padding-left:60px">专属客服QQ：' + data.info.kfqq + '</span></div>\
+                                                '<div class="parsing_tips" style="font-size:13px;line-height: 24px;">· 请确保以上列表所有项都验证成功后点击【验证域名】重新提交验证</br>· 如长时间验证不通过，请通过【修改验证方式】更改为【DNS验证】</br>· SSL添加文件验证方式 ->> <a href="#" target="_blank" class="btlink" >查看教程</a></div>\
                                                 <div class="parsing_parem" style="padding: 0 55px;"><button type="submit" class="btn btn-success verify_ssl_domain">验证域名</button><button type="submit" class="btn btn-success set_verify_type">修改验证方式</button><button type="submit" class="btn btn-default return_ssl_list">返回列表</button></div>\
                                             </div>';
                                         } else {
@@ -3644,10 +3640,9 @@ var site = {
                                                             <span class="text-right"></span>\
                                                         </div>\
                                                     </div>\
-                                                    <div class="order_pay_btn"><a href="javascript:;">人工服务</a><a href="javascript:;" data-type="info">完善证书资料</a><a href="javascript:;" data-type="clear">返回列表</a></div>\
+                                                    <div class="order_pay_btn"><a href="javascript:;" data-type="info">完善证书资料</a><a href="javascript:;" data-type="clear">返回列表</a></div>\
                                                     <ul class="help-info-text c7" style="padding:15px 0 0 70px;font-size:13px;">\
                                                         <li>支付成功后请点击“完善证书资料”继续申请证书。</li>\
-                                                        <li>如果已购买人工服务，请点击“人工服务”咨询帮助。</li>\
                                                     </ul>\
                                                 </div>\
                                             </div>',
@@ -3656,8 +3651,7 @@ var site = {
                                                     product_current = {},
                                                     install_service = null,
                                                     add_domain_number = 0,
-                                                    order_id = null,
-                                                    qq_info = null;
+                                                    order_id = null;
                                                 $('.business_artificial_checkbox').addClass('active');
                                                 $('.business_type .ssl_type_item').click(function() {
                                                     $(this).addClass('active').siblings().removeClass('active');
@@ -3741,7 +3735,7 @@ var site = {
                                                 $('.order_pay_btn a').click(function() {
                                                     switch ($(this).data('type')) {
                                                         case 'info':
-                                                            confirm_certificate_info($.extend(product_current, { oid: order_id, qq: qq_info, install: install_service, limit: add_domain_number }));
+                                                            confirm_certificate_info($.extend(product_current, { oid: order_id, install: install_service, limit: add_domain_number }));
                                                             break;
                                                         case 'clear':
                                                             layer.close(indexs);
@@ -3859,7 +3853,6 @@ var site = {
                                                     var price = $('.business_price_large').text(),
                                                         is_wx_quota = parseFloat(price) >= 6000;
                                                     order_id = data.oid;
-                                                    qq_info = data.qq;
                                                     order_info = data
                                                     if (is_wx_quota) {
                                                         $('.guide_nav span:eq(1)').click();
@@ -3869,11 +3862,6 @@ var site = {
                                                     $('.price-txt .sale-price').html($('.business_price_large').text());
                                                     $('.lib-price-detailed .info:eq(0) span:eq(1)').html(data.name);
                                                     $('.lib-price-detailed .info:eq(1) span:eq(1)').html(data.time);
-                                                    if (typeof data.qq != "undefined") {
-                                                        $('.order_pay_btn a:eq(0)').attr({ 'href': data.qq, 'target': '_blank' });
-                                                    } else {
-                                                        $('.order_pay_btn a:eq(0)').remove();
-                                                    }
                                                     if (callback) callback(data);
                                                 }
 
@@ -3913,14 +3901,14 @@ var site = {
                                                 if (config.code.indexOf('wildcard') > -1) {
                                                     placeholder = '多域名通配符证书，每行一个域名，支持' + config.limit + '个域名，必填项,例如：\r*.test.cn';
                                                 } else {
-                                                    placeholder = '多域名证书，每行一个域名，支持' + config.limit + '个域名，必填项,例如：\rwww.hostpanel.cc';
+                                                    placeholder = '多域名证书，每行一个域名，支持' + config.limit + '个域名，必填项,例如：\rwww.example.com';
                                                 }
                                                 html = '<textarea class="bt-input-text mr20 key" name="domains" placeholder="' + placeholder + '" style="line-height:20px;width:400px;height:150px;padding:8px;"></textarea>';
                                             } else {
                                                 if (config.code.indexOf('wildcard') > -1) {
                                                     placeholder = '请输入需要申请证书的域名（单域名通配符证书），必填项，例如：*.test.cn';
                                                 } else {
-                                                    placeholder = '请输入需要申请证书的域名（单域名证书），必填项，例如：www.hostpanel.cc';
+                                                    placeholder = '请输入需要申请证书的域名（单域名证书），必填项，例如：www.example.com';
                                                 }
                                                 html = '<input type="text" disabled="true" readonly="readonly" id="apply_site_name" class="bt-input-text mr5" name="domains" placeholder="' + placeholder + '"/><button class="btn btn-success btn-xs" onclick="site.select_site_list(\'apply_site_name\',\'' + config.code + '\')" style="">选择已有域名</button><button class="btn btn-success btn-xs" onclick="site.select_site_txt(\'apply_site_name\')" style="margin: 5px;">自定义域名</button>';
                                             }
@@ -5847,7 +5835,7 @@ var site = {
                 }
                 var helps = [
                     '【URL后缀】一般填写文件后缀，每行一个后缀,如: png',
-                    '【许可域名】允许作为来路的域名，每行一个域名,如: www.hostpanel.cc',
+                    '【许可域名】允许作为来路的域名，每行一个域名,如: www.example.com',
                     '【响应资源】可设置404/403等状态码，也可以设置一个有效资源，如：/security.png',
                     '【允许空HTTP_REFERER请求】是否允许浏览器直接访问，若您的网站访问异常，可尝试开启此功能'
                 ]
@@ -5993,13 +5981,13 @@ var site = {
             title: '自定义域名',
             area: '600px',
             btn: ['确认', '取消'],
-            content: '<div class="pd20"><div class="line "><span class="tname">自定义域名</span><div class="info-r "><input  name="site_name" placeholder="请输入需要申请证书的域名（单域名证书），必填项，例如：www.hostpanel.cc" class="bt-input-text mr5 ssl_site_name_rc" type="text" style="width:400px" value=""></div></div>\
+            content: '<div class="pd20"><div class="line "><span class="tname">自定义域名</span><div class="info-r "><input  name="site_name" placeholder="请输入需要申请证书的域名（单域名证书），必填项，例如：www.example.com" class="bt-input-text mr5 ssl_site_name_rc" type="text" style="width:400px" value=""></div></div>\
             <ul class="help-info-text c7">\
                     <li> 申请之前，请确保域名已解析，如未解析会导致审核失败(包括根域名)</li>\
-                    <li>申请www.hostpanel.cc这种以www为二级域名的证书，需绑定并解析顶级域名(test.cn)，否则将验证失败</li>\
+                    <li>申请www.example.com这种以www为二级域名的证书，需绑定并解析顶级域名(test.cn)，否则将验证失败</li>\
                     <li>SSL证书可选名称赠送规则：</li>\
-                    <li>    1、申请根域名(如：test.cn),赠送下一级为www的域名(如：www.hostpanel.cc)</li>\
-                    <li>    2、申请当前host为www的域名（如：www.hostpanel.cc）,赠送上一级域名，(如: test.cn)</li>\
+                    <li>    1、申请根域名(如：test.cn),赠送下一级为www的域名(如：www.example.com)</li>\
+                    <li>    2、申请当前host为www的域名（如：www.example.com）,赠送上一级域名，(如: test.cn)</li>\
                     <li>    3、申请其它二级域名，(如：app.test.cn)，赠送下一级为www的域名 (如：www.app.test.cn)</li>\
                 </ul >\
             </div>',
@@ -6080,10 +6068,10 @@ var site = {
                 </div>\
                 <ul class="help-info-text c7">\
                     <li> 申请之前，请确保域名已解析，如未解析会导致审核失败(包括根域名)</li>\
-                    <li>申请www.hostpanel.cc这种以www为二级域名的证书，需绑定并解析顶级域名(test.cn)，否则将验证失败</li>\
+                    <li>申请www.example.com这种以www为二级域名的证书，需绑定并解析顶级域名(test.cn)，否则将验证失败</li>\
                     <li>SSL证书可选名称赠送规则：</li>\
-                    <li>    1、申请根域名(如：test.cn),赠送下一级为www的域名(如：www.hostpanel.cc)</li>\
-                    <li>    2、申请当前host为www的域名（如：www.hostpanel.cc）,赠送上一级域名，(如: test.cn)</li>\
+                    <li>    1、申请根域名(如：test.cn),赠送下一级为www的域名(如：www.example.com)</li>\
+                    <li>    2、申请当前host为www的域名（如：www.example.com）,赠送上一级域名，(如: test.cn)</li>\
                     <li>    3、申请其它二级域名，(如：app.test.cn)，赠送下一级为www的域名 (如：www.app.test.cn)</li>\
                 </ul >\
                 </div> ',

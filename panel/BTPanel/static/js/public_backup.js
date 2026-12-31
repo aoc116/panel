@@ -3674,13 +3674,6 @@ bt.soft = {
                             <p>企业版特权:</p>\
                         </div>\
                         <div class="libPay-line-item proP" id="libPay-theme-price"><ul class="pay-pro-cycle"></ul></div>\
-                        <div class="libPay-line-item prokf hide">\
-                            <label>\
-                                <i class="libPay-kf-consul"></i>\
-                                <input type="checkbox" class="libPay-kf-input">\
-                            </label>\
-                            <span>是否需要客服电话联系，工作时间 9：30-18：00</span>\
-                        </div>\
                         <div class="libPay-line-item mtb20" id="libPay-qcode-box">\
                             <div class="libPay-qcode-left">\
                                 <div class="pay-radio-type" >\
@@ -3706,7 +3699,6 @@ bt.soft = {
                                 </div >\
                             </div>\
                         </div>\
-                        <div class="libPay-footer-tips"><p>温馨提醒：所有不在堡塔付款的产品100%是骗人的，请勿上当。<a class="btlink" href="#" target="_blank">查看详情</a></p><p>支付异常请联系客服QQ：<a class="btlink" href="https://wpa1.qq.com/OUMbED4a?_type=wpa&qidian=true" target="_blank">3007255432</a></p></div>\
                     </div>\
                     <div class="libPay-layer-item">\
                         <p class="voucher-tit">产品类型</p>\
@@ -3730,17 +3722,6 @@ bt.soft = {
           that.pay_loading.init('end')
           // 防止浏览器过低
           $('.libPay-view .layui-layer-content').removeAttr('style')
-          //客服电话咨询
-          $('.libPay-line-item.prokf').click(function (ev) {
-            if ($(this).find('i').hasClass('active')) {
-              $(this).find('i').removeClass('active');
-              $(this).find('input').prop('checked', false)
-            } else {
-              $(this).find('i').addClass('active');
-              $(this).find('input').prop('checked', true)
-            }
-            ev.preventDefault();
-          })
           var arry = [{
             title: '专业版',
             name: '面板专业版',

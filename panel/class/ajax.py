@@ -1338,9 +1338,19 @@ class ajax:
         return result
 
     #取指定行
-    def get_lines(self,args):
-        if not os.path.exists(args.filename): return public.returnMsg(False,'指定日志文件不存在!')
-        s_body = public.ExecShell("tail -n {} {}".format(args.num,args.filename))[0]
-        return public.returnMsg(True,s_body)
-        
-        
+    def get_lines(self, args):
+        import re
+        import subprocess
+        count = str(getattr(args, 'num', ''))
+        if not re.fullmatch(r'[1-9][0-9]{0,5}', count) or int(count) > 100000:
+            return public.returnMsg(False, '日志行数必须为 1 到 100000 的整数')
+        path = getattr(args, 'filename', None)
+        if not isinstance(path, str) or not os.path.isfile(path):
+            return public.returnMsg(False, '指定日志文件不存在!')
+        try:
+            result = subprocess.run(['tail', '-n', count, '--', os.path.abspath(path)],
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    timeout=10, check=True)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return public.returnMsg(False, '日志读取失败')
+        return public.returnMsg(True, result.stdout.decode('utf-8', errors='replace'))

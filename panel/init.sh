@@ -65,7 +65,7 @@ panel_start() {
   if [ "$isStart" == '' ]; then
     rm -f $pidfile
     panel_port_check
-    echo -e "Starting HostPanel-Panel...\c"
+    echo -e "Starting Panel...\c"
     nohup $panel_path/BT-Panel >>$log_file 2>&1 &
     isStart=""
     n=0
@@ -83,16 +83,16 @@ panel_start() {
       echo '------------------------------------------------------'
       tail -n 20 $log_file
       echo '------------------------------------------------------'
-      echo -e "\033[31mError: HostPanel-Panel service startup failed.\033[0m"
+      echo -e "\033[31mError: Panel service startup failed.\033[0m"
     fi
     echo -e "	\033[32mdone\033[0m"
   else
-    echo "Starting Bt-Panel... HostPanel-Panel (pid $(echo $isStart)) already running"
+    echo "Starting Bt-Panel... Panel (pid $(echo $isStart)) already running"
   fi
 
   get_task_pids
   if [ "$isStart" == '' ]; then
-    echo -e "Starting HostPanel-Tasks... \c"
+    echo -e "Starting Tasks... \c"
     nohup $panel_path/BT-Task >>$task_log_file 2>&1 &
     sleep 0.2
     get_task_pids
@@ -101,12 +101,12 @@ panel_start() {
       echo '------------------------------------------------------'
       tail -n 20 $task_log_file
       echo '------------------------------------------------------'
-      echo -e "\033[31mError: HostPanel-Task service startup failed.\033[0m"
+      echo -e "\033[31mError: Task service startup failed.\033[0m"
       return
     fi
     echo -e "	\033[32mdone\033[0m"
   else
-    echo "Starting HostPanel-Tasks... HostPanel-Tasks (pid $isStart) already running"
+    echo "Starting Tasks... Tasks (pid $isStart) already running"
   fi
 }
 
@@ -168,7 +168,7 @@ panel_port_check() {
 }
 
 panel_stop() {
-  echo -e "Stopping HostPanel-Tasks...\c"
+  echo -e "Stopping Tasks...\c"
   get_task_pids
   arr=($pids)
   for p in ${arr[@]}; do
@@ -176,7 +176,7 @@ panel_stop() {
   done
   echo -e "	\033[32mdone\033[0m"
 
-  echo -e "Stopping HostPanel-Panel...\c"
+  echo -e "Stopping Panel...\c"
 
   get_panel_pids
   for p in ${arr[@]}; do
@@ -193,16 +193,16 @@ panel_status() {
   port=$(cat $panel_path/data/port.pl)
   get_panel_pids
   if [ "$isStart" != '' ]; then
-    echo -e "\033[32mHostPanel-Panel (pid $(echo $isStart)) already running\033[0m"
+    echo -e "\033[32mPanel (pid $(echo $isStart)) already running\033[0m"
   else
-    echo -e "\033[31mHostPanel-Panel not running\033[0m"
+    echo -e "\033[31mPanel not running\033[0m"
   fi
 
   get_task_pids
   if [ "$isStart" != '' ]; then
-    echo -e "\033[32mHostPanel-Task (pid $isStart) already running\033[0m"
+    echo -e "\033[32mTask (pid $isStart) already running\033[0m"
   else
-    echo -e "\033[31mHostPanel-Task not running\033[0m"
+    echo -e "\033[31mTask not running\033[0m"
   fi
 }
 
@@ -221,7 +221,7 @@ panel_reload() {
     done
     rm -f $pidfile
     panel_port_check
-    echo -e "Reload HostPanel-Panel.\c"
+    echo -e "Reload Panel.\c"
     nohup $panel_path/BT-Panel >>$log_file 2>&1 &
     isStart=""
     n=0
@@ -239,12 +239,12 @@ panel_reload() {
       echo '------------------------------------------------------'
       tail -n 20 $log_file
       echo '------------------------------------------------------'
-      echo -e "\033[31mError: HostPanel-Panel service startup failed.\033[0m"
+      echo -e "\033[31mError: Panel service startup failed.\033[0m"
       return
     fi
     echo -e "	\033[32mdone\033[0m"
   else
-    echo -e "\033[31mHostPanel-Panel not running\033[0m"
+    echo -e "\033[31mPanel not running\033[0m"
     panel_start
   fi
 }
@@ -308,7 +308,7 @@ case "$1" in
     pool=https
   fi
   echo -e "=================================================================="
-  echo -e "\033[32mHostPanel-Panel default info!\033[0m"
+  echo -e "\033[32mPanel default info!\033[0m"
   echo -e "=================================================================="
   echo "外网面板地址: $pool://$address:$port$auth_path"
   echo "内网面板地址: http://${LOCAL_IP}:$port$auth_path"
