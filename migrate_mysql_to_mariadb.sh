@@ -562,9 +562,17 @@ def preflight(args, b):
     require(os.geteuid() == 0, '请使用 root 执行')
     for cmd in ('gzip', 'cp', 'du', 'bash', 'curl'):
         require(shutil.which(cmd), '缺少命令 ' + cmd)
+    # /www 可以是独立挂载点。只检查目标本身，包括 ismount 漏掉的同设备绑定挂载。
+    with open('/proc/self/mountinfo', 'rb') as mounts:
+        mountpoints = {line.split()[4] for line in mounts}
     for path in (HOME, DATA, CNF, INIT, INSTALL, DB):
-        require(path.exists() and path.resolve() == path and not os.path.ismount(str(path)),
-                '必须是标准面板路径且不能是链接或挂载点 ' + str(path))
+        # RHEL 的 /etc/init.d 指向 /etc/rc.d/init.d，文件本身仍须为普通文件。
+        allowed = (INIT, Path('/etc/rc.d/init.d/mysqld')) if path == INIT else (path,)
+        require(not path.is_symlink() and (path.is_dir() if path in (HOME, DATA) else path.is_file()),
+                '路径不存在、类型错误或目标本身是软链 ' + str(path))
+        real = path.resolve(strict=True)
+        require(real in allowed and not os.path.ismount(str(real)) and os.fsencode(real) not in mountpoints,
+                '非标准面板路径或目标本身是挂载点 ' + str(path))
     for path in (INIT, INSTALL, CNF):
         require(path.stat().st_uid == 0 and not path.stat().st_mode & 0o022,
                 '需要 root 所有且不可被组或其他用户修改 ' + str(path))
