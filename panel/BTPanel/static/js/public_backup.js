@@ -3458,6 +3458,9 @@ bt.soft = {
         }
     },
     redis: {
+        manage: function(action, params, callback) {
+            bt.send(action, 'ajax/' + action, {payload: JSON.stringify(params)}, callback);
+        },
         get_redis_conf: function(callback) {
             var loadT = bt.load();
             bt.send('GetRedisConf', 'ajax/GetRedisConf', {}, function(result) {

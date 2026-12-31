@@ -875,6 +875,10 @@ var soft = {
                   redis: [
                       { type: 'get_redis_status', title: '负载状态' },
                       { type: 'redis_set', title: '性能调整' },
+                      { type: 'redis_data', title: '数据管理' },
+                      { type: 'redis_persistence', title: '持久化' },
+                      { type: 'redis_slowlog', title: '慢日志' },
+                      { type: 'redis_log', title: '运行日志' },
                   ],
                   tomcat: [
                       { type: 'log', title: '运行日志' }
@@ -917,13 +921,14 @@ var soft = {
               loading.close();
   
               if (name == 'mysql') name = 'mysqld';
+              var panelWidth = name === 'redis' ? Math.min(960, Math.max(650, $(window).width() - 36)) : 650;
               var menuing = bt.open({
                   type: 1,
-                  area: "650px",
+                  area: panelWidth + 'px',
                   title: name + lan.soft.admin,
                   closeBtn: 2,
                   shift: 0,
-                  content: '<div class="bt-w-main" style="width:640px;"><div class="bt-w-menu bt-soft-menu"></div><div id="webEdit-con" class="bt-w-con pd15" style="height:555px;overflow:auto"><div class="soft-man-con bt-form"></div></div></div>'
+                  content: '<div class="bt-w-main" style="width:' + (panelWidth - 10) + 'px;"><div class="bt-w-menu bt-soft-menu"></div><div id="webEdit-con" class="bt-w-con pd15" style="height:555px;overflow:auto"><div class="soft-man-con bt-form"></div></div></div>'
               });
               var menu = $('.bt-soft-menu').data("data", rdata);
               setTimeout(function () {
@@ -985,6 +990,207 @@ var soft = {
                   })
               }, 100)
           })
+      },
+      redis_manager: function (tab) {
+          var root = $('<div class="redis-manager"></div>');
+          $('.soft-man-con').empty().append(root);
+          var db = 0, pattern = '*', cursor = '0', busy = false;
+          var notice = $('<div role="status"></div>').css({padding:'5px 0',wordBreak:'break-word'});
+          var body = $('<div></div>');
+          root.append(notice, body);
+          function message(s, bad) {
+              notice.css('color', bad ? '#bd362f' : '#18754c').text(s);
+          }
+          function run(action, params, done) {
+              if (busy) return;
+              busy = true;
+              root.find('button,select,input,textarea').prop('disabled', true);
+              message('处理中…');
+              bt.soft.redis.manage(action, params, function (res) {
+                  if (!$.contains(document, root[0])) return;
+                  busy = false;
+                  root.find('button,select,input,textarea').prop('disabled', false);
+                  if (!res || typeof res !== 'object' || res.status === false) {
+                      message((res && res.msg) || '请求失败，请刷新后确认操作结果', true);
+                      return;
+                  }
+                  message(res.msg || '');
+                  done(res);
+              });
+          }
+          function bar(parent) {
+              return $('<div></div>').css({display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap',marginBottom:12}).appendTo(parent);
+          }
+          function button(parent, title, fn, color) {
+              return $('<button type="button"></button>').addClass('btn btn-sm btn-' + (color || 'default'))
+                  .text(title).on('click', fn).appendTo(parent);
+          }
+          function field(parent, label, input) {
+              $('<label></label>').css({display:'block',marginBottom:12,fontWeight:400})
+                  .append($('<div></div>').text(label).css('margin-bottom',5), input).appendTo(parent);
+              return input;
+          }
+          function input(value) {
+              return $('<input type="text" class="bt-input-text">').css('width','100%').val(value);
+          }
+          function select(options, value) {
+              var sel = $('<select class="bt-input-text"></select>');
+              $.each(options, function (_, x) { $('<option></option>').val(x).text(x).appendTo(sel); });
+              return sel.val(value);
+          }
+          function table(headers) {
+              var frame = $('<div class="divtable"></div>').css({maxHeight:374,overflow:'auto'}).appendTo(body);
+              var grid = $('<table class="table table-hover"></table>').css({tableLayout:'fixed',minWidth:590}).appendTo(frame);
+              var row = $('<tr></tr>').appendTo($('<thead></thead>').appendTo(grid));
+              $.each(headers, function (_, x) {
+                  $('<th></th>').css({width:x[1],position:'sticky',top:0,background:'#f3f5f7',zIndex:1}).text(x[0]).appendTo(row);
+              });
+              return $('<tbody></tbody>').appendTo(grid);
+          }
+          function cell(row, s) {
+              return $('<td></td>').css({whiteSpace:'pre-wrap',wordBreak:'break-all',verticalAlign:'middle'}).text(s).appendTo(row);
+          }
+          function confirmed(title, action, refresh) {
+              if (window.confirm(title)) run(action, {}, refresh);
+          }
+          function listing(nextDb, success) {
+              var selected = typeof nextDb === 'number' ? nextDb : db;
+              run('GetRedisData', {db:selected,pattern:pattern,cursor:cursor}, function (res) {
+                  db = selected;
+                  if (success) message(success);
+                  body.empty();
+                  var tools = bar(body), sel = select([], '').appendTo(tools);
+                  for (var i = 0; i < res.databases; i++) {
+                      $('<option></option>').val(i).text('db' + i + ' (' + (res.counts[i] || 0) + ')').appendTo(sel);
+                  }
+                  sel.val(db).on('change', function () {
+                      var next = Number(this.value);
+                      sel.val(db);
+                      cursor = '0';
+                      listing(next);
+                  });
+                  var query = input(pattern).attr('placeholder','匹配模式，例如 user:*').css({flex:1,minWidth:110}).appendTo(tools);
+                  function search() { pattern = query.val() || '*'; cursor = '0'; listing(); }
+                  query.on('keydown', function (e) { if (e.keyCode === 13) search(); });
+                  button(tools,'搜索',search,'success');
+                  button(tools,'重置',function () { query.val('*'); search(); });
+                  button(tools,'新增 Key',function () { editor(null); },'success');
+                  button(tools,'清空当前库',function () {
+                      var name = 'db' + db;
+                      if (!window.confirm('将删除 ' + name + ' 的全部键，无法撤销。继续？')) return;
+                      if (window.prompt('再次确认，请输入 ' + name) !== name) return;
+                      run('ClearRedisDb',{db:db,confirm:name},function () { cursor = '0'; listing(db, '已清空 ' + name); });
+                  },'danger');
+                  var rows = table([['键名','25%'],['类型','11%'],['TTL','13%'],['值预览','30%'],['操作','21%']]);
+                  $.each(res.rows, function (_, item) {
+                      var row = $('<tr></tr>').appendTo(rows);
+                      cell(row, item.key.length > 120 ? item.key.slice(0,120) + '…' : item.key);
+                      cell(row,item.type);
+                      cell(row,item.ttl === -1 ? '永久' : item.ttl + ' 秒');
+                      cell(row,item.preview);
+                      var ops = cell(row,'');
+                      button(ops,'查看',function () { lookup(item.id, '0'); });
+                      button(ops,'删除',function () {
+                          if (window.confirm('从 db' + db + ' 删除键 ' + item.key + '？')) {
+                              run('DelRedisKey',{db:db,id:item.id},function () { listing(db, '已删除'); });
+                          }
+                      },'danger');
+                  });
+                  var pager = bar(body);
+                  $('<span class="c9"></span>').text('本页 ' + res.rows.length + ' 条 · ' +
+                      (res.cursor === '0' ? '扫描结束' : '可继续扫描')).appendTo(pager);
+                  button(pager,'从头刷新',function () { cursor = '0'; listing(); });
+                  if (res.cursor !== '0') button(pager,'下一页',function () { cursor = res.cursor; listing(); });
+              });
+          }
+          function lookup(id, token) {
+              run('GetRedisKey',{db:db,id:id,cursor:token},function (res) {
+                  res.id = id;
+                  editor(res);
+              });
+          }
+          function editor(item) {
+              body.empty();
+              var header = bar(body), examples = {
+                  string:'直接输入字符串', hash:'{"字段":"值"}', list:'["a","b"]',
+                  set:'["a","b"]', zset:'{"a":1,"b":2}', stream:'{"字段":"消息"}'
+              };
+              button(header,'返回列表',listing);
+              $('<strong></strong>').text('db' + db + (item ? ' · 查看键' : ' · 新增 Key')).appendTo(header);
+              var kind = select(item ? [item.type] : Object.keys(examples), item ? item.type : 'string').appendTo(header);
+              var keyInput = field(body,'键名',input(item ? item.key : '')).prop('readonly',!!item);
+              var box = field(body, item && !item.editable ? '内容（只读）' : '值',
+                  $('<textarea class="bt-input-text" spellcheck="false"></textarea>').css({height:185,width:'100%',fontFamily:'monospace'}))
+                  .val(item ? item.value : '').prop('readonly',!!item && !item.editable);
+              kind.on('change',function () { box.attr('placeholder',examples[kind.val()]); }).trigger('change');
+              var ttl = field(body,'TTL（秒，0 或留空为永久）',input(item && item.ttl >= 0 ? Math.max(1,item.ttl) : '0'));
+              var actions = bar(body);
+              button(actions,item && !item.editable ? '保存 TTL' : '保存',function () {
+                  var data = {db:db,ttl:ttl.val(),type:kind.val()};
+                  if (item) {
+                      data.id = item.id;
+                      data.mode = item.editable ? 'edit' : 'ttl';
+                  } else {
+                      data.mode = 'create';
+                      data.key = keyInput.val();
+                  }
+                  if (data.mode !== 'ttl') data.value = box.val();
+                  run('SetRedisKey',data,function () { cursor = '0'; listing(db, '已保存'); });
+              },'success');
+              if (item && item.cursor !== '0') button(actions,'下一页内容',function () { lookup(item.id, item.cursor); });
+          }
+          function persistence() {
+              run('GetRedisPersistence',{},function (res) {
+                  body.empty();
+                  var on = field(body,'AOF 追加日志（appendonly）',select(['yes','no'],res.appendonly));
+                  var sync = field(body,'写盘频率（每次 / 每秒 / 系统决定）',select(['always','everysec','no'],res.appendfsync));
+                  var rules = field(body,'RDB 快照规则 · 每行填写「秒数 变化次数」，留空关闭自动快照',
+                      $('<textarea class="bt-input-text" placeholder="900 1&#10;300 10&#10;60 10000"></textarea>')
+                          .css({width:'100%',height:120}).val(res.save));
+                  var actions = bar(body);
+                  button(actions,'保存并重启',function () {
+                      if (!window.confirm('重启会中断连接。请先暂停写入并确认已有备份，继续？')) return;
+                      run('SetRedisPersistence',{appendonly:on.val(),appendfsync:sync.val(),save:rules.val()},function () {
+                          message('持久化配置已保存，Redis 已重启');
+                      });
+                  },'success');
+                  $.each([['立即 RDB 备份','BGSAVE'],['立即 AOF 重写','BGREWRITEAOF']],function (_, pair) {
+                      button(actions,pair[0],function () {
+                          run('RunRedisPersistAction',{command:pair[1]},function () { message('已提交后台任务，请在运行日志中查看进度'); });
+                      });
+                  });
+                  $('<p class="c9"></p>').text('关闭 AOF 并清空快照规则后，后续写入不会自动持久化。').appendTo(body);
+              });
+          }
+          function logs() {
+              var slow = tab === 'redis_slowlog';
+              run(slow ? 'GetRedisSlowlog' : 'GetRedisLog',{},function (res) {
+                  body.empty();
+                  var tools = bar(body);
+                  $('<strong></strong>').text(slow ? '最近 50 条 · 阈值 ' + res.threshold + ' μs' :
+                      '最近 200 行' + (res.truncated ? '（仅末尾 2 MiB）' : '')).appendTo(tools);
+                  button(tools,'刷新',logs);
+                  button(tools,slow ? '清空慢日志' : '清空运行日志',function () {
+                      confirmed('确认清空' + (slow ? '慢日志' : '运行日志') + '？',slow ? 'ClearRedisSlowlog' : 'ClearRedisLog',logs);
+                  },'danger');
+                  if (!slow) {
+                      var pre = $('<pre></pre>').css({height:415,overflow:'auto',whiteSpace:'pre-wrap',wordBreak:'break-all',
+                          background:'#182332',color:'#e8eef5',padding:14}).text(res.lines.join('\n')).appendTo(body);
+                      pre.scrollTop(pre[0].scrollHeight);
+                      return;
+                  }
+                  var rows = table([['序号','10%'],['时间','24%'],['耗时 (μs)','16%'],['命令详情','50%']]);
+                  $.each(res.rows,function (_, entry) {
+                      var row = $('<tr></tr>').appendTo(rows);
+                      cell(row,entry.id); cell(row,new Date(entry.time * 1000).toLocaleString());
+                      cell(row,entry.duration); cell(row,entry.command);
+                  });
+                  if (!res.rows.length) message('暂无慢日志');
+              });
+          }
+          if (tab === 'redis_data') listing();
+          else if (tab === 'redis_persistence') persistence();
+          else logs();
       },
       get_tab_contents: function (key, obj) //获取设置菜单操作
       {
@@ -2314,6 +2520,12 @@ var soft = {
                       var ob = document.getElementById('error_log');
                       ob.scrollTop = ob.scrollHeight;
                   })
+                  break;
+              case 'redis_data':
+              case 'redis_persistence':
+              case 'redis_slowlog':
+              case 'redis_log':
+                  soft.redis_manager(key);
                   break;
               case 'redis_set':
                   var redisForm = $('<div class="bt-form redis-settings"></div>');

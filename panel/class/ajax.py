@@ -6,7 +6,10 @@ import panel_source
 import panel_upgrade
 from panel_source import CUSTOM_UPDATE_JSON_URL
 
-class ajax:
+from redis_manager import RedisManager
+
+
+class ajax(RedisManager):
 
     def GetApacheStatus(self,get):
         a = apache.apache()
@@ -1166,6 +1169,14 @@ class ajax:
             return False
 
     def SetRedisConf(self, get):
+        try:
+            args = get if isinstance(get, dict) else vars(get)
+            return self._save_redis(self._redis_validate(args))
+        except ValueError as exc:
+            return public.returnMsg(False, str(exc))
+
+    def _save_redis(self, values, persistence=False):
+        from contextlib import nullcontext
         import fcntl
         import grp
         import stat
@@ -1173,14 +1184,13 @@ class ajax:
         path = self._redis_path
         folder = os.path.dirname(path)
         try:
-            args = get if isinstance(get, dict) else vars(get)
-            values = self._redis_validate(args)
             with open(path + '.lock', 'a') as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 meta = os.lstat(path)
                 if not stat.S_ISREG(meta.st_mode):
                     return public.returnMsg(False, '仅支持普通 Redis 配置文件')
-                body = self._redis_render(self._redis_read(path), values)
+                render = self._render_persistence if persistence else self._redis_render
+                body = render(self._redis_read(path), values)
                 with tempfile.TemporaryDirectory(dir=folder, prefix='.redis-') as temp:
                     candidate = os.path.join(temp, 'redis.conf')
                     backup = os.path.join(temp, 'original')
@@ -1194,12 +1204,15 @@ class ajax:
                         os.fchown(f.fileno(), 0, gid)
                         os.fchmod(f.fileno(), 0o640)
                         os.fsync(f.fileno())
-                    if self._redis_parse(self._redis_read(candidate))[0] != values:
+                    saved = self._redis_read(candidate)
+                    if (self._persistence(saved) if persistence else self._redis_parse(saved)[0]) != values:
                         return public.returnMsg(False, 'Redis 临时配置校验失败')
-                    if os.lstat(path).st_mtime_ns != meta.st_mtime_ns:
-                        return public.returnMsg(False, '配置已被修改，请刷新后重试')
-                    os.link(path, backup)
-                    os.replace(candidate, path)
+                    with self._prepare_persistence(values) if persistence else nullcontext():
+                        current = os.lstat(path)
+                        if (current.st_ino, current.st_mtime_ns) != (meta.st_ino, meta.st_mtime_ns):
+                            raise ValueError('配置已被修改，请刷新后重试')
+                        os.link(path, backup)
+                        os.replace(candidate, path)
                     if not self._redis_restart():
                         try:
                             os.replace(backup, path)
@@ -1224,7 +1237,7 @@ class ajax:
         if 'port' not in conf:
             return conf
         hosts = [s.lstrip('-') for s in conf['bind'].split()]
-        host = '127.0.0.1' if any(s in hosts for s in ('127.0.0.1', '0.0.0.0')) else hosts[0]
+        host = '127.0.0.1' if len(hosts) > 1 or '0.0.0.0' in hosts else hosts[0]
         if host == '::':
             host = '::1'
         env = os.environ.copy()
