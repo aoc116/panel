@@ -7,6 +7,7 @@ import os
 import threading
 import time
 import re
+from datetime import timedelta
 import uuid
 import secrets
 
@@ -99,7 +100,7 @@ app.config['SESSION_KEY_PREFIX'] = 'BT_:'
 _cookie_suffix = '_ssl' if app.config['SSL'] else ''
 app.config['SESSION_COOKIE_NAME'] = public.md5(uuid.UUID(int=uuid.getnode()).hex[-12:]) + _cookie_suffix
 REQUEST_TOKEN_COOKIE = 'request_token' + _cookie_suffix
-app.config['PERMANENT_SESSION_LIFETIME'] = 86400 * 30
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 app.config['SESSION_COOKIE_SECURE'] = app.config['SSL']
 app.config['SESSION_COOKIE_SAMESITE'] = 'None' if app.config['SSL'] else 'Lax'
 Session(app)
@@ -206,7 +207,7 @@ def request_check():
         auth = request.authorization
         if not comm.get_sk(): return
         if not auth: return send_authenticated()
-        tips = '_bt.cn'
+        tips = public.LEGACY_AUTH_SUFFIX
         if public.md5(auth.username.strip() + tips) != app.config['BASIC_AUTH_USERNAME'] \
                 or public.md5(auth.password.strip() + tips) != app.config['BASIC_AUTH_PASSWORD']:
             return send_authenticated()
@@ -1823,7 +1824,7 @@ def sock_shell(ws):
 
         示例：
             p = new WebSocket('ws://192.168.1.247:8888/sock_shell')
-            p.send('ping www.bt.cn -c 100')
+            p.send('ping example.com -c 100')
     '''
     comReturn = comm.local()
     if comReturn:
@@ -1894,7 +1895,7 @@ def close_sock_shell():
         @param cmdstring<string> 完整命令行
         @return dict
         示例：
-            $.post('/close_sock_shell',{cmdstring:'ping www.bt.cn -c 100'})
+            $.post('/close_sock_shell',{cmdstring:'ping example.com -c 100'})
     '''
     comReturn = comm.local()
     if comReturn: return comReturn

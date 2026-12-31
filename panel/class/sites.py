@@ -38,9 +38,9 @@ class sites:
 server
 {
     listen 80;
-    server_name huang.hostpanel.cn bt001.hostpanel.cn;
+    server_name example.com www.example.com;
     index index.php index.html index.htm default.php default.htm default.html;
-    root /www/wwwroot/huang.hostpanel.cn;
+    root /www/wwwroot/example.com;
         
     #SSL-START SSL相关配置，请勿删除或修改下一行带注释的404规则
     #error_page 404/404.html;
@@ -56,7 +56,7 @@ server
     #PHP-INFO-END
     
     #REWRITE-START URL重写规则引用,修改后将导致面板设置的伪静态规则失效
-    include /www/server/panel/vhost/rewrite/huang.hostpanel.cn.conf;
+    include /www/server/panel/vhost/rewrite/example.com.conf;
     #REWRITE-END
     
     #禁止访问的文件或目录
@@ -84,8 +84,8 @@ server
         error_log off;
         access_log off;
     }
-    access_log  /www/wwwlogs/huang.hostpanel.cn.log;
-    error_log  /www/wwwlogs/huang.hostpanel.cn.error.log;
+    access_log  /www/wwwlogs/example.com.log;
+    error_log  /www/wwwlogs/example.com.error.log;
 };'''
 
 
@@ -180,20 +180,20 @@ server
 	                    "redirect": [{
 		                    "code": 301,
 		                    "var": "$host",
-		                    "rule": "^hostpanel.cn$",
-		                    "to": "https://www.hostpanel.cc",
+		                    "rule": "^example.com$",
+		                    "to": "https://example.com",
 		                    "args": "$request_uri"
 	                    }, {
 		                    "code": 302,
 		                    "var": "$uri",
 		                    "rule": "^/test/",
-		                    "to": "https://www.hostpanel.cc",
+		                    "to": "https://example.com",
 		                    "args": "$request_uri"
 	                    }],
 	                    "proxy": {
 		                    "open": False,
-		                    "url": "http://www.hostpanel.cc",
-		                    "host": "www.hostpanel.cc",
+		                    "url": "http://example.com",
+		                    "host": "example.com",
 		                    "subOpen": False,
 		                    "src": "",
 		                    "dst": "",
@@ -202,7 +202,7 @@ server
 	                    "antiStealingLink": {
 		                    "open": False,
 		                    "extName": ["jpg", "png", "gif", "js", "css"],
-		                    "domains": ["www.hostpanel.cc", "hostpanel.cn"],
+		                    "domains": ["www.example.com", "example.com"],
 		                    "code": 404
 	                    },
 	                    "networkLimit": {

@@ -593,14 +593,15 @@ class ajax:
             catalog[row['name'].lower()] = set(row['versions'])
         common = 'fileinfo opcache exif intl xsl bz2 gmp readline calendar sysvshm sysvmsg redis memcached apcu imagemagick xdebug swoole'
         return (required <= catalog.get('gd', set()) and
+                required <= catalog.get('mbstring', set()) and
                 all({'83', '84', '85', '86'} <= catalog.get(k, set()) for k in common.split()))
 
     def getCloudPHPExt(self, get):
-        if session.get('php_ext_r16'):
+        if session.get('php_ext_r18'):
             return True
         if not self._refresh_php_libs():
             return False
-        session['php_ext_r16'] = True
+        session['php_ext_r18'] = True
         return True
 
     @classmethod
@@ -1166,6 +1167,7 @@ class ajax:
 
     def SetRedisConf(self, get):
         import fcntl
+        import grp
         import stat
         import tempfile
         path = self._redis_path
@@ -1185,8 +1187,12 @@ class ajax:
                     with open(candidate, 'x', encoding='utf-8', newline='') as f:
                         f.write(body)
                         f.flush()
-                        os.fchown(f.fileno(), meta.st_uid, meta.st_gid)
-                        os.fchmod(f.fileno(), stat.S_IMODE(meta.st_mode))
+                        try:
+                            gid = grp.getgrnam('redis').gr_gid
+                        except KeyError:
+                            return public.returnMsg(False, '缺少 redis 用户组，请修复 Redis 安装')
+                        os.fchown(f.fileno(), 0, gid)
+                        os.fchmod(f.fileno(), 0o640)
                         os.fsync(f.fileno())
                     if self._redis_parse(self._redis_read(candidate))[0] != values:
                         return public.returnMsg(False, 'Redis 临时配置校验失败')

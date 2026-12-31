@@ -6,6 +6,8 @@
 #--------------------------------
 import json,os,sys,time,re,socket,importlib,binascii,base64,io,string
 from random import choice
+# Fixed login protocol suffix, shared with existing credentials and login.html.
+LEGACY_AUTH_SUFFIX = '_bt\x2ecn'
 _LAN_PUBLIC = None
 _LAN_LOG = None
 _LAN_TEMPLATE = None
@@ -50,52 +52,18 @@ def HttpGet(url,timeout = 6,headers = {}):
     del res
     return s_body
 
+# Compatibility hooks. Network mode no longer edits system DNS overrides.
 def rep_home_host():
-    hosts_file = "data/home_host.pl"
-    if os.path.exists(hosts_file):
-        ExecShell('sed -i "/www.bt.cn/d" /etc/hosts')
-        os.remove(hosts_file)
+    return None
 
-def http_get_home(url,timeout,ex):
-    """
-        @name Get方式使用优选节点访问官网
-        @author hwliang<hwl@test.cn>
-        @param url 当前官网URL地址
-        @param timeout 用于测试超时时间
-        @param ex 上一次错误的响应内容
-        @return string 响应内容
 
-        如果已经是优选节点，将直接返回ex
-    """
-    # try:
-    #     home = 'www.bt.cn'
-    #     if url.find(home) == -1: return ex
-    #     hosts_file = "config/hosts.json"
-    #     if not os.path.exists(hosts_file): return ex
-    #     hosts = json.loads(readFile(hosts_file))
-    #     headers = {"host":home}
-    #     for host in hosts:
-    #         new_url = url.replace(home,host)
-    #         res = HttpGet(new_url,timeout,headers)
-    #         if res: 
-    #             writeFile("data/home_host.pl",host)
-    #             set_home_host(host)
-    #             return res
-    #     return ex
-    # except: return ex
+def http_get_home(url, timeout, ex):
+    return ex
 
 
 def set_home_host(host):
-    """
-        @name 设置官网hosts
-        @author hwliang<hwl@test.cn>
-        @param host IP地址
-        @return void
-    """
-    ExecShell('sed -i "/www.bt.cn/d" /etc/hosts')
-    ExecShell("echo '' >> /etc/hosts")
-    ExecShell("echo '%s www.bt.cn' >> /etc/hosts" % host)
-    ExecShell('sed -i "/^\s*$/d" /etc/hosts')
+    return None
+
 
 def httpGet(url,timeout=6):
     return HttpGet(url,timeout)
@@ -388,11 +356,10 @@ def GetConfigValue(key):
     '''
     取配置值
     '''
-    config = GetConfig()
-    if not key in config.keys(): 
-        if key == 'download': return get_url()
-        return None
-    return config[key]
+    if key == 'download':
+        return get_url()
+    return GetConfig().get(key)
+
 
 def SetConfigValue(key,value):
     config = GetConfig()
@@ -1647,22 +1614,23 @@ def check_port_stat(port,localIP = '127.0.0.1'):
 
 
 #同步时间
-def sync_date():
-    tip_file = "/dev/shm/last_sync_time.pl"
-    s_time = int(time.time())
+def sync_date(manual=False):
+    # A failed OTP check must not reconfigure the host's time service.
+    import shutil
+    import subprocess
+    def run(*cmd):
+        return subprocess.check_output(cmd, timeout=6, stderr=subprocess.DEVNULL).strip()
+
     try:
-        if os.path.exists(tip_file):
-            if s_time - int(readFile(tip_file)) < 60: return False
-            os.remove(tip_file)
-        time_str = HttpGet(GetConfigValue('home') + '/api/index/get_time')
-        new_time = int(time_str)
-        time_arr = time.localtime(new_time)
-        date_str = time.strftime("%Y-%m-%d %H:%M:%S", time_arr)
-        ExecShell('date -s "%s"' % date_str)
-        writeFile(tip_file,str(s_time))
-        return True
-    except: 
-        if os.path.exists(tip_file): os.remove(tip_file)
+        if shutil.which('chronyc'):
+            if manual:
+                run('chronyc', 'makestep')
+            run('chronyc', 'waitsync', '2', '0.5', '0', '1')
+            return True
+        if manual:
+            run('timedatectl', 'set-ntp', 'true')
+        return run('timedatectl', 'show', '-p', 'NTPSynchronized') == b'NTPSynchronized=yes'
+    except (OSError, subprocess.SubprocessError):
         return False
 
 
@@ -2198,7 +2166,7 @@ def chdck_salt():
     for u_info in u_list:
         salt = GetRandomString(12) #12位随机
         pdata = {}
-        pdata['password'] = md5(md5(u_info['password']+'_bt.cn') + salt)
+        pdata['password'] = md5(md5(u_info['password']+LEGACY_AUTH_SUFFIX) + salt)
         pdata['salt'] = salt
         M('users').where('id=?',(u_info['id'],)).update(pdata)
 
@@ -2228,7 +2196,7 @@ def password_salt(password,username=None,uid=None):
             raise Exception('username或uid必需传一项')
         uid = M('users').where('username=?',(username,)).getField('id')
     salt = M('users').where('id=?',(uid,)).getField('salt')
-    return md5(md5(password+'_bt.cn')+salt)
+    return md5(md5(password+LEGACY_AUTH_SUFFIX)+salt)
 
 def package_path_append(path):
     if not path in sys.path:

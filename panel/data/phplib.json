@@ -1,4 +1,5 @@
 [
+{"name": "mbstring", "title": "mbstring", "type": "字符串处理", "msg": "多字节字符串处理扩展", "shell": "mbstring.sh", "check": "mbstring.so", "versions": ["52", "53", "54", "55", "56", "70", "71", "72", "73", "74", "80", "81", "82", "83", "84", "85", "86"]},
 {"name": "ZendGuardLoader", "versions": ["53", "54", "55", "56"], "type": "Script Decoder", "msg": "Using for decoding ZendGuard encrypted script!", "shell": "zend_guard_loader.sh", "check": "ZendGuardLoader.so"},
 {"name": "ZendOptimizer", "versions": ["52"], "type": "Script Decoder", "msg": "Using for decoding ZendOptimizer encrypted script!", "shell": "zend_optimizer.sh", "check": "ZendOptimizer.so"},
 {"name": "ionCube", "versions": ["52", "53", "54", "55", "56", "70"], "type": "Script Decoder", "msg": "Using for decoding ionCube Encoder encrypted script!", "shell": "ioncube.sh", "check": "ioncube_loader_lin"},

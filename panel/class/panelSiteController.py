@@ -65,7 +65,7 @@ class panelSiteController:
             @param args<dict_obj> {
                 data: {
                     siteName: string<网站名称>,
-                    domains: list<域名列表>,  // 如：["www.hostpanel.cc:80","test.cn:80"]
+                    domains: list<域名列表>,  // 如：["example.com:80","test.cn:80"]
                     parser_type: string<解释器类型>, // 从 get_parser_list 接口中获取
                     parser_version: string<解释器版本>, // 从 get_parser_versions 接口中获取
                     ps: string<网站备注>,

@@ -20,7 +20,7 @@ fetch() {
 mkdir -p /www/server
 exec 9>/www/server/.runtime.lock
 flock -w 180 9 || { echo "Another runtime task is busy" >&2; exit 1; }
-fetch install/common/lib.sh "$PANEL_WORK/lib.sh" dd2ac386053a1d1fee48539ac247a953f6167ca3713facb90598f31eb82eba33
+fetch install/common/lib.sh "$PANEL_WORK/lib.sh" 79b018ed5fda2cf8ad333c125b439462ffcd61020411e666e965cf5da16dca38
 fetch install/common/runtime_fetch.py "$PANEL_WORK/runtime_fetch.py" 3d29d668b2615cd0171071ab0dce307114daac544a54c914594158ac20fd3d3e
 fetch install/common/nginx.sh "$PANEL_WORK/nginx.sh" 915559ea9548ebc4078a49e21f9eea1ce2460f948c6149b70fed0e64cc233370
 if [[ $1 != uninstall ]]; then

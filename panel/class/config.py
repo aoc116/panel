@@ -627,19 +627,8 @@ class config:
 
     #同步时间
     def syncDate(self,get):
-        import subprocess
-        try:
-            stamp = public.HttpGet(public.GetConfigValue('home') + '/api/index/get_time')
-            if isinstance(stamp, bytes):
-                stamp = stamp.decode('ascii')
-            if not re.fullmatch(r'[0-9]{10}', str(stamp).strip()):
-                raise ValueError()
-            new_time = int(stamp)
-            if not 1577836800 <= new_time < 4102444800:
-                raise ValueError()
-            subprocess.run(['date', '-s', '@%d' % new_time], check=True, timeout=10)
-        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-            return public.returnMsg(False, '时间源无效或系统时间设置失败')
+        if not public.sync_date(manual=True):
+            return public.returnMsg(False, '请检查系统时间同步服务')
         public.WriteLog("TYPE_PANEL", "DATE_SUCCESS")
         return public.returnMsg(True,"DATE_SUCCESS")
         
@@ -1313,7 +1302,7 @@ class config:
     def set_basic_auth(self,get):
         is_open = False
         if get.open == 'True': is_open = True
-        tips = '_bt.cn'
+        tips = public.LEGACY_AUTH_SUFFIX
         path = 'config/basic_auth.json'
         ba_conf = None
         if os.path.exists(path):

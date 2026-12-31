@@ -273,10 +273,28 @@ case ${1:-} in
         if running; then exit 0; fi
         case "$bin" in
             */mysqld) "$bin" "${args[@]}" </dev/null >>/www/server/data/panel-start.log 2>&1 & ;;
-            */redis-server) runuser -u redis -- "$bin" "${args[@]}" ;;
+            */redis-server)
+                prefix=${bin%/bin/redis-server}
+                conf=$prefix/redis.conf
+                data=$prefix/data
+                redis_error() {
+                    echo "Redis start failed: $conf" >&2
+                    if [[ -f $data/redis.log && ! -L $data/redis.log ]]; then
+                        runuser -u redis -- tail -n 30 -- "$data/redis.log" >&2 || :
+                    fi
+                    exit 1
+                }
+                [[ -f $conf && ! -L $conf && ! -L $data ]] || redis_error
+                install -d -o redis -g redis -m755 "$data" || redis_error
+                chown root:redis "$conf" && chmod 640 "$conf" || redis_error
+                runuser -u redis -- test -r "$conf" || redis_error
+                cd "$prefix" || redis_error
+                runuser -u redis -- "$bin" "${args[@]}" || redis_error
+                ;;
             *) "$bin" "${args[@]}" ;;
         esac
         for i in {1..120}; do if running; then exit 0; fi; sleep 1; done
+        if [[ $bin == */redis-server ]]; then redis_error; fi
         echo "Start timeout: $bin" >&2; exit 1 ;;
     stop)
         if running; then

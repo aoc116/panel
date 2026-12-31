@@ -23,7 +23,8 @@ class system:
                     return True
         except (OSError, subprocess.TimeoutExpired):
             pass
-        paths = {'nginx': ('nginx/logs/nginx.pid', 'nginx/sbin/nginx'),
+        paths = {'redis': ('redis/data/redis.pid', 'redis/bin/redis-server'),
+                 'nginx': ('nginx/logs/nginx.pid', 'nginx/sbin/nginx'),
                  'httpd': ('apache/logs/httpd.pid', 'apache/bin/httpd')}
         if name not in paths:
             return False
@@ -172,7 +173,7 @@ class system:
         
         tmp = {}
         tmp['setup'] = os.path.exists(self.setupPath + '/redis/bin/redis-server') or os.path.exists(self.setupPath + '/redis/runtest');
-        tmp['status'] = os.path.exists('/www/server/redis/data/redis.pid') or os.path.exists('/var/run/redis_6379.pid');
+        tmp['status'] = self._web_running('redis')
         data['redis'] = tmp;
         
         tmp = {}
@@ -892,14 +893,6 @@ class system:
             if get.type == 'start': 
                 self.kill_port()
                 time.sleep(0.5)
-        if get.name == 'redis':
-            redis_init = '/etc/init.d/redis'
-            if os.path.exists(redis_init):
-                init_body = public.ReadFile(redis_init)
-                if init_body.find('pkill -9 redis') == -1:
-                    public.ExecShell("wget -O " + redis_init + " " + public.get_url() + '/init/redis.init')
-                    public.ExecShell("chmod +x " + redis_init)
-        
         #执行
         execStr = "/etc/init.d/"+get.name+" "+get.type
         if execStr == '/etc/init.d/pure-ftpd reload': execStr = self.setupPath+'/pure-ftpd/bin/pure-pw mkdb '+self.setupPath+'/pure-ftpd/etc/pureftpd.pdb'
@@ -940,7 +933,7 @@ class system:
         public.ExecShell('sync')
         scriptFile = 'script/rememory.sh'
         if not os.path.exists(scriptFile):
-            public.downloadFile(public.GetConfigValue('home') + '/script/rememory.sh',scriptFile)
+            return public.returnMsg(False, '缺少本地 script/rememory.sh')
         public.ExecShell("/bin/bash " + self.setupPath + '/panel/' + scriptFile)
         return self.GetMemInfo()
     

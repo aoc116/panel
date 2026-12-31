@@ -65,14 +65,9 @@ class plugin_deployment:
         path = '/www/server/panel/BTPanel/static/img/dep_ico'
         if not os.path.exists(path): os.makedirs(path,384)
         filename = "%s/%s.png" %  (path, pinfo['name'])
-        m_uri = pinfo['min_image']
-        pinfo['min_image'] = '/static/img/dep_ico/%s.png' % pinfo['name']
-        if sys.version_info[0] == 2: filename = filename.encode('utf-8')
-        if os.path.exists(filename): 
-            if os.path.getsize(filename) > 100: return pinfo
-        public.ExecShell("wget -O " + filename + ' https://www.bt.cn' + m_uri + " &")
+        pinfo['min_image'] = '/static/img/dep_ico/%s.png' % pinfo['name'] if os.path.isfile(filename) else ''
         return pinfo
-    
+
     #获取插件列表
     def GetDepList(self,get):
         jsonFile = self.__setupPath + '/deployment_list.json'
@@ -92,24 +87,9 @@ class plugin_deployment:
             return data
         except:return data
     
-    #从云端获取列表
-    def GetCloudList(self,get):
-        try:
-            jsonFile = self.__setupPath + '/deployment_list.json'
-            if not 'package' in session or not os.path.exists(jsonFile) or hasattr(get,'force'):
-                downloadUrl = 'https://www.bt.cn/api/panel/get_deplist'
-                pdata = public.get_pdata()
-                tmp = json.loads(public.httpPost(downloadUrl,pdata,3))
-                if not tmp: return public.returnMsg(False,'从云端获取失败!')
-                public.writeFile(jsonFile,json.dumps(tmp))
-                session['package'] = True
-                return public.returnMsg(True,'更新成功!')
-            return public.returnMsg(True,'无需更新!')
-        except:
-            return public.returnMsg(False,'从云端获取失败!')
-        
-        
-    
+    def GetCloudList(self, get):
+        return public.returnMsg(True, '使用本地部署列表')
+
     #导入程序包
     def AddPackage(self,get):
         jsonFile = self.__setupPath + '/deployment_list_other.json'
@@ -257,12 +237,8 @@ class plugin_deployment:
         else:
             isDownload = True
             
-        #下载文件
         if isDownload:
-            self.WriteLogs({'name':'正在下载文件 ...','total':0,'used':0,'pre':0,'speed':0})
-            if pinfo['versions'][0]['download']: self.DownloadFile(public.GetConfigValue('home') + '/api/Pluginother/get_file?fname=' + pinfo['versions'][0]['download'], packageZip)
-
-        if not os.path.exists(packageZip): return public.returnMsg(False,'文件下载失败!' + packageZip)
+            return public.returnMsg(False, '本地部署包缺失或校验失败，请重新导入')
 
         pinfo = self.set_temp_file(packageZip,path)
         if not pinfo: return public.returnMsg(False,'在安装包中找不到【自动部署配置文件】')

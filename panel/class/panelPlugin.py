@@ -400,45 +400,11 @@ class panelPlugin:
         return True
 
 
-    #提交用户评分
-    def set_score(self,args):
-        try:
-            import panelAuth
-            pdata = panelAuth.panelAuth().create_serverid(None)
-            pdata['ps'] = args.ps
-            pdata['num'] = int(args.num)
-            pdata['pid'] = int(args.pid)
-            if 1< pdata['num'] >5: return public.returnMsg(False,'评分范围[1-5]')
-            if not pdata['pid']: return public.returnMsg(False,'指定插件不存在!')
-        
-            result = public.httpPost(public.GetConfigValue('home') + '/api/panel/plugin_score',pdata,10)
-            result = json.loads(result)
-            return result
-        except:
-            return public.returnMsg(False,'连接服务器失败!')
+    def set_score(self, args):
+        return public.returnMsg(False, '已停用远程评分')
 
-    #获取指定插件评分
-    def get_score(self,args):
-        try:
-            import panelAuth
-            pdata = panelAuth.panelAuth().create_serverid(None)
-            pdata['pid'] = int(args.pid)
-            if not pdata['pid']: return []
-            u_args = ""
-            sp_tip = '?'
-            if 'p' in args:
-                u_args += sp_tip + 'p=' + args.p
-                sp_tip = '&'
-            if 'tojs' in args:
-                u_args += sp_tip + 'tojs='+ args.tojs
-                sp_tip = '&'
-            if 'limit_num' in args:
-                pdata['limit_num'] = int(args.limit_num)
-            result = public.httpPost(public.GetConfigValue('home') + '/api/panel/get_plugin_socre' + u_args,pdata,10)
-            result = json.loads(result)
-            return result
-        except:
-            return public.returnMsg(False,'连接服务器失败!')
+    def get_score(self, args):
+        return []
 
     #清除多余面板日志
     def clean_panel_log(self):
@@ -1836,8 +1802,7 @@ class panelPlugin:
     #获取警告列表
     def GetCloudWarning(self,get):
         import json
-        if not session.get('download_url'): session['download_url'] = public.get_url()
-        download_url = session['download_url'] + '/install/warning.json'
+        download_url = public.get_url() + '/install/warning.json'
         wfile = 'data/warning.json'
         old = source.load(wfile, {})
         prior = old.get('data')

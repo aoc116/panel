@@ -21,10 +21,21 @@ logfile $prefix/data/redis.log
 EOF
 account redis
 # service_file runs redis-server as redis. Preserve existing configuration and data.
-chown root:redis "$stage/redis.conf"
-chmod 640 "$stage/redis.conf"
-chmod 755 "$stage" "$stage/bin"
 publish redis.conf data
-install -d -o redis -g redis -m750 "$prefix/data"
+[[ -f $prefix/redis.conf && ! -L $prefix/redis.conf && ! -L $prefix/data ]] || die 'Unsafe Redis configuration or data directory'
+chmod 755 "$prefix" "$prefix/bin"
+chown root:redis "$prefix/redis.conf"
+chmod 640 "$prefix/redis.conf"
+install -d -o redis -g redis -m755 "$prefix/data"
+for parent in /www "$S"; do
+    if ! runuser -u redis -- test -x "$parent"; then
+        if command -v setfacl >/dev/null; then
+            setfacl -m u:redis:--x "$parent"
+        else
+            chmod a+x "$parent"
+        fi
+        runuser -u redis -- test -x "$parent" || die "Redis cannot traverse $parent"
+    fi
+done
 service_file "$prefix/data/redis.pid" "$prefix/bin/redis-server" restart "$prefix/redis.conf"
 finish

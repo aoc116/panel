@@ -4,18 +4,19 @@ set -Eeuo pipefail
 name=${3,,}
 [[ $4 =~ ^(mariadb_|-Tengine)?[0-9]{1,4}(\.[0-9]{1,5}){0,3}$ ]] || exit 2
 case "$name" in
-    nginx) sha=1f8b29f538afb8bef7266f67a066949391f1ce67633d168a13d21fd4557f6db3 ;;
-    apache) sha=1212e6019f95b30080c7d3fde3716d3bd1d60972fecd956e2a8c29ad3d0041d7 ;;
-    httpd) sha=3cbcfccfabdb91bfb44c46cc373b8ff8f79d084d68773e9e05ee30f10a3e7592 ;;
-    mysql) sha=ad42c65c59117f3b18bfc256fba043c0e8748226961085b6809d7fe1848ee23d ;;
-    mariadb) sha=0efe4759af0d3b0e99dc74b56351322fc43c5b4667e08c07a4bcaafaf4792341 ;;
-    gd) sha=46fc4c20fc07371e8a7ca52e6f2141493f8aec8749583d9b87cb05f49843c0b9 ;;
-    php) sha=c7827d03836428c911e2d8dd35c4f9939e2136bb8caeda4ef67d0b054e2cdef8 ;;
-    pureftpd) sha=1a01ba592dd22839e832a69e7cf6b223d14358cee0352646e9ed005de74d35d4 ;;
-    pure-ftpd) sha=6c605cf0b8f71588f73055ec1a820a4664415116638791f6c6ecb8794f6e2318 ;;
-    phpmyadmin) sha=f54924de7c1390e8525d42568656c00df024cf6bcc45faa58e6350ba3585d80b ;;
-    redis) sha=3340ababf1d534d89d01e02d3a564b85af4a33bed31097a4cb885a1196029168 ;;
-    memcached) sha=421926a9135438b052899f055362e6d10b8e81c5f91f633f74d93a224639a305 ;;
+    nginx) sha=1c6fde407db291bb3e480e454e3eefe94b7e18f48847c3671ebfc29f6f0b9387 ;;
+    apache) sha=27ccd35e899d00ac43971395671cc3c617b6946709bdd9340d2b0ea36f07745d ;;
+    httpd) sha=c7822ea2bdc58ba310706d6ee5d6f987caaaa2ecc76d1cf895af698e6f219b04 ;;
+    mysql) sha=d0bef7bac4eb5a0f57e0601c3a3c7e9461e6887ec42dd6b4ed677d252cb487d2 ;;
+    mariadb) sha=6a50dcabf27a999dac4eb4cd7eeab43463d7b6aec636bcfafa1bf6ed5cdd6bb0 ;;
+    mbstring) sha=7f0d1f68a606216ef9331cacb78bec5a5cdbfb7569233501377e7910378cad19 ;;
+    gd) sha=328f3b5be630b2d49c7ef3ccc26ccd430bd699e001b5ddfec6df691d5ab5c87b ;;
+    php) sha=c901a907135d1f9043296bd27e00ee2e072ee32d14e0cc750d4d0937b8d59877 ;;
+    pureftpd) sha=b74dc848568b1490d2026778322049101116839054f2c613f4bca25cb15aa27b ;;
+    pure-ftpd) sha=6a879900a786bc24ecb8589e5c61b9bd127019152eba1460cc4d613830c0c98d ;;
+    phpmyadmin) sha=13289ab11a40379d2c5fc9663b257b8425638c6e93dc3709809d693bb600c9d1 ;;
+    redis) sha=494a2a5512ec3c2adc99d2ed8054da83c1e85fb84816eac17222d602118f287e ;;
+    memcached) sha=d4e06b463bb925ea642906f325c13df6fdd2501cd1f6e2d6aa83b6d462adc45d ;;
     *) echo "Unsupported runtime: $name" >&2; exit 2 ;;
 esac
 if [[ $1 == 1 || $1 == 4 ]]; then

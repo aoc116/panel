@@ -165,6 +165,13 @@ class userlogin:
     def login_token(self):
         import config
         config.config().reload_session()
+        try:
+            os.unlink('data/default.pl')
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            import logging
+            logging.getLogger(__name__).warning('无法删除初始密码文件 data/default.pl: %s', exc)
 
     def request_get(self,get):
         #if os.path.exists('/www/server/panel/install.pl'): raise redirect('/install');

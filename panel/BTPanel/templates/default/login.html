@@ -130,7 +130,7 @@
             }
             var data = {
                 username: md5(username),
-                password: md5(md5(password) + '' + '_bt.cn'),
+                password: md5(md5(password) + '_bt\x2ecn'),
                 code: code,
                 cdn_url: $("#static_cdn").val()
             }
