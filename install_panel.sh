@@ -103,12 +103,65 @@ rpm_install() {
     "$manager" "${opts[@]}" -y install libdb-devel || echo "libdb-devel 不在当前仓库，跳过可选 Berkeley DB 开发包" >&2
 }
 
+wait_for_apt_locks() {
+    local timeout=$1 start=$SECONDS remaining lock busy
+    local locks=(/var/lib/apt/lists/lock /var/lib/dpkg/lock
+                 /var/lib/dpkg/lock-frontend /var/cache/apt/archives/lock)
+    while :; do
+        busy=
+        for lock in "${locks[@]}"; do
+            if command -v fuser >/dev/null; then
+                fuser "$lock" >/dev/null 2>&1 || continue
+            elif command -v lsof >/dev/null; then
+                lsof -t -- "$lock" >/dev/null 2>&1 || continue
+            elif command -v lslocks >/dev/null; then
+                lslocks -rn -o PATH 2>/dev/null | grep -Fx "$lock" >/dev/null || continue
+            else
+                # Minimal images: apt_with_lock retries lock errors directly.
+                return 0
+            fi
+            busy=$lock
+            break
+        done
+        [[ -n $busy ]] || return 0
+        remaining=$((timeout - (SECONDS - start)))
+        (( remaining > 0 )) || die "等待 APT 锁超时：$busy"
+        echo "等待 APT 锁释放：$busy（剩余 ${remaining}s）" >&2
+        sleep "$((remaining < 5 ? remaining : 5))"
+    done
+}
+
+apt_with_lock() {
+    local timeout=${PANEL_APT_LOCK_TIMEOUT:-180} start=$SECONDS remaining rc
+    local log="$stage/apt-lock.log"
+    [[ $timeout =~ ^(0|[1-9][0-9]{0,8})$ ]] || die 'PANEL_APT_LOCK_TIMEOUT 必须是非负整数秒（最多 9 位）'
+    while :; do
+        remaining=$((timeout - (SECONDS - start)))
+        wait_for_apt_locks "$((remaining > 0 ? remaining : 0))"
+        remaining=$((timeout - (SECONDS - start)))
+        # The lists lock can be taken after the pre-check. Only retry lock failures.
+        if LC_ALL=C apt-get -o "DPkg::Lock::Timeout=$((remaining > 0 ? remaining : 0))" "$@" 2>"$log"; then
+            cat "$log" >&2
+            return 0
+        else
+            rc=$?
+        fi
+        cat "$log" >&2
+        remaining=$((timeout - (SECONDS - start)))
+        if (( remaining <= 0 )) || ! grep -Eq '^E: (Could not get lock |Unable to acquire the dpkg frontend lock)' "$log"; then
+            return "$rc"
+        fi
+        echo "APT 锁被占用，等待重试（剩余 ${remaining}s）" >&2
+        sleep "$((remaining < 5 ? remaining : 5))"
+    done
+}
+
 install_deps() {
     if [[ $offline == 1 || ${PANEL_SKIP_PACKAGES:-0} == 1 ]]; then return; fi
     if [[ $manager == apt-get ]]; then
         export DEBIAN_FRONTEND=noninteractive
-        apt-get update
-        apt-get install -y --no-install-recommends ca-certificates curl wget tar gzip zip unzip \
+        apt_with_lock update
+        apt_with_lock install -y --no-install-recommends ca-certificates curl wget tar gzip zip unzip \
             python3 python3-venv python3-dev build-essential openssl libssl-dev libffi-dev \
             libcurl4-openssl-dev zlib1g-dev libjpeg-dev libattr1-dev libsqlite3-dev \
             libbz2-dev liblzma-dev libreadline-dev libdb-dev lsof cron iproute2 net-tools
