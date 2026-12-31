@@ -1,0 +1,2 @@
+# Default for Python 3.10-3.12. For 3.7-3.9 use pip-py37.txt.
+-r pip-modern.txt

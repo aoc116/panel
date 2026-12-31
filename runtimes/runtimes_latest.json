@@ -1,0 +1,1489 @@
+{
+  "generated_at": "2026-12-30T13:52:11+08:00",
+  "scope": "Open-source runtime software from official upstream projects. No panel plugins or commercial plugins.",
+  "notes": [
+    "Redis 7.4 was omitted because it is licensed under RSALv2/SSPLv1. From Redis 8, AGPLv3 is one of the available licenses.",
+    "MongoDB is omitted because MongoDB server uses the SSPL.",
+    "sha256, when present, is the checksum published by the upstream release metadata.",
+    "download_check records an HTTP HEAD or one-byte GET request; full archives were not downloaded."
+  ],
+  "runtimes": {
+    "php": {
+      "title": "PHP",
+      "license": "PHP License",
+      "versions": [
+        {
+          "branch": "5.2",
+          "version": "5.2.17",
+          "channel": "end-of-life",
+          "release_date": "06 January 2011",
+          "source": "https://www.php.net/releases/index.php?json&version=5.2&max=1",
+          "download_url": "https://museum.php.net/php5/php-5.2.17.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 11801597
+          },
+          "alternative_urls": [
+            "https://www.php.net/distributions/php-5.2.17.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://www.php.net/distributions/php-5.2.17.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://museum.php.net/php5/php-5.2.17.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": 11801597
+            }
+          ]
+        },
+        {
+          "branch": "5.3",
+          "version": "5.3.29",
+          "channel": "end-of-life",
+          "release_date": "14 Aug 2014",
+          "source": "https://www.php.net/releases/index.php?json&version=5.3&max=1",
+          "sha256": "57cf097de3d6c3152dda342f62b1b2e9c988f4cfe300ccfe3c11f3c207a0e317",
+          "download_url": "https://www.php.net/distributions/php-5.3.29.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 14972714
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php5/php-5.3.29.tar.gz"
+          ]
+        },
+        {
+          "branch": "5.4",
+          "version": "5.4.45",
+          "channel": "end-of-life",
+          "release_date": "03 Sep 2015",
+          "source": "https://www.php.net/releases/index.php?json&version=5.4&max=1",
+          "sha256": "25bc4723955f4e352935258002af14a14a9810b491a19400d76fcdfa9d04b28f",
+          "download_url": "https://www.php.net/distributions/php-5.4.45.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 15879453
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php5/php-5.4.45.tar.gz"
+          ]
+        },
+        {
+          "branch": "5.5",
+          "version": "5.5.38",
+          "channel": "end-of-life",
+          "release_date": "21 Jul 2016",
+          "source": "https://www.php.net/releases/index.php?json&version=5.5&max=1",
+          "sha256": "4f458c9b504269615715a62f182b7c2f89bb8284f484befc221b56a1571b506e",
+          "download_url": "https://www.php.net/distributions/php-5.5.38.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 17785731
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php5/php-5.5.38.tar.gz"
+          ]
+        },
+        {
+          "branch": "5.6",
+          "version": "5.6.40",
+          "channel": "end-of-life",
+          "release_date": "10 Jan 2019",
+          "source": "https://www.php.net/releases/index.php?json&version=5.6&max=1",
+          "sha256": "56fb9878d12fdd921f6a0897e919f4e980d930160e154cbde2cc6d9206a27cac",
+          "download_url": "https://www.php.net/distributions/php-5.6.40.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19305795
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php5/php-5.6.40.tar.gz"
+          ]
+        },
+        {
+          "branch": "7.0",
+          "version": "7.0.33",
+          "channel": "end-of-life",
+          "release_date": "10 Jan 2019",
+          "source": "https://www.php.net/releases/index.php?json&version=7.0&max=1",
+          "sha256": "d71a6ecb6b13dc53fed7532a7f8f949c4044806f067502f8fb6f9facbb40452a",
+          "download_url": "https://www.php.net/distributions/php-7.0.33.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 18821062
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php7/php-7.0.33.tar.gz"
+          ]
+        },
+        {
+          "branch": "7.1",
+          "version": "7.1.33",
+          "channel": "end-of-life",
+          "release_date": "24 Oct 2019",
+          "source": "https://www.php.net/releases/index.php?json&version=7.1&max=1",
+          "sha256": "0055f368ffefe51d5a4483755bd17475e88e74302c08b727952831c5b2682ea2",
+          "download_url": "https://www.php.net/distributions/php-7.1.33.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19716547
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php7/php-7.1.33.tar.gz"
+          ]
+        },
+        {
+          "branch": "7.2",
+          "version": "7.2.34",
+          "channel": "end-of-life",
+          "release_date": "01 Oct 2020",
+          "source": "https://www.php.net/releases/index.php?json&version=7.2&max=1",
+          "sha256": "8b2777c741e83f188d3ca6d8e98ece7264acafee86787298fae57e05d0dddc78",
+          "download_url": "https://www.php.net/distributions/php-7.2.34.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19936114
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php7/php-7.2.34.tar.gz"
+          ]
+        },
+        {
+          "branch": "7.3",
+          "version": "7.3.33",
+          "channel": "end-of-life",
+          "release_date": "18 Nov 2021",
+          "source": "https://www.php.net/releases/index.php?json&version=7.3&max=1",
+          "sha256": "9a369c32c6f52036b0a890f290327f148a1904ee66aa56e2c9a7546da6525ec8",
+          "download_url": "https://www.php.net/distributions/php-7.3.33.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19682486
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php7/php-7.3.33.tar.gz"
+          ]
+        },
+        {
+          "branch": "7.4",
+          "version": "7.4.33",
+          "channel": "end-of-life",
+          "release_date": "03 Nov 2022",
+          "source": "https://www.php.net/releases/index.php?json&version=7.4&max=1",
+          "sha256": "5a2337996f07c8a097e03d46263b5c98d2c8e355227756351421003bea8f463e",
+          "download_url": "https://www.php.net/distributions/php-7.4.33.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 16869345
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php7/php-7.4.33.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.0",
+          "version": "8.0.30",
+          "channel": "end-of-life",
+          "release_date": "03 Aug 2023",
+          "source": "https://www.php.net/releases/index.php?json&version=8.0&max=1",
+          "sha256": "449d2048fcb20a314d8c218097c6d1047a9f1c5bb72aa54d5d3eba0a27a4c80c",
+          "download_url": "https://www.php.net/distributions/php-8.0.30.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 16465408
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.0.30.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.1",
+          "version": "8.1.34",
+          "channel": "end-of-life",
+          "release_date": "18 Dec 2025",
+          "source": "https://www.php.net/releases/index.php?json&version=8.1&max=1",
+          "sha256": "3c5b060ec8e0d5dd1d8237823f3161cc8bc5342aab3c46893eba9857759c4bfa",
+          "download_url": "https://www.php.net/distributions/php-8.1.34.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19939792
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.1.34.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.2",
+          "version": "8.2.37",
+          "channel": "supported",
+          "release_date": "17 Dec 2026",
+          "source": "https://www.php.net/releases/index.php?json&version=8.2&max=1",
+          "sha256": "39f30a037ac1370d4bc4a656d40f73c4997b83bcabebb458c4f64a23e97f2ee1",
+          "download_url": "https://www.php.net/distributions/php-8.2.37.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 19397375
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.2.37.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.3",
+          "version": "8.3.38",
+          "channel": "supported",
+          "release_date": "17 Dec 2026",
+          "source": "https://www.php.net/releases/index.php?json&version=8.3&max=1",
+          "sha256": "ca6f298ed88d636d0e5ae32e48d4676f9046ef1d1b7acdea8384a92a1e789c2e",
+          "download_url": "https://www.php.net/distributions/php-8.3.38.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 20135512
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.3.38.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.4",
+          "version": "8.4.29",
+          "channel": "supported",
+          "release_date": "17 Dec 2026",
+          "source": "https://www.php.net/releases/index.php?json&version=8.4&max=1",
+          "sha256": "af98d3953944696a41a2264fbea8551170ebbcc933527dc846d93ff17849097a",
+          "download_url": "https://www.php.net/distributions/php-8.4.29.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 22879927
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.4.29.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.5",
+          "version": "8.5.14",
+          "channel": "supported",
+          "release_date": "17 Dec 2026",
+          "source": "https://www.php.net/releases/index.php?json&version=8.5&max=1",
+          "sha256": "d8dc44125cc86137dbd5d8fa15852ecf319705c07d67ee8068656ee385742ca1",
+          "download_url": "https://www.php.net/distributions/php-8.5.14.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 24660869
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.5.14.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.6",
+          "version": "8.6.1",
+          "channel": "supported",
+          "release_date": "17 Dec 2026",
+          "source": "https://www.php.net/releases/index.php?json&version=8.6&max=1",
+          "sha256": "32684d9c10e9a412d7eec42697010f08eeef7fa225f28fef20fda95740c24018",
+          "download_url": "https://www.php.net/distributions/php-8.6.1.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 25467950
+          },
+          "alternative_urls": [
+            "https://museum.php.net/php8/php-8.6.1.tar.gz"
+          ]
+        }
+      ]
+    },
+    "mysql": {
+      "title": "MySQL Community Server",
+      "license": "GPL-2.0 (Community Edition)",
+      "versions": [
+        {
+          "branch": "5.1",
+          "version": "5.1.73",
+          "channel": "legacy",
+          "release_date": "2013-11-01",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/5.1/en/",
+          "note": "Uses 5.1.73, the final public 5.1 release available from MySQL CDN and listed by endoflife.date. The official GitHub repository also contains a higher tag.",
+          "highest_official_git_tag": "5.1.77",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-5.1/mysql-5.1.73.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 24023347
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-5.1.73.tar.gz"
+          ]
+        },
+        {
+          "branch": "5.5",
+          "version": "5.5.63",
+          "channel": "legacy",
+          "release_date": "2018-12-21",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/5.5/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-5.5.63.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-5.5/mysql-5.5.63.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-5.5/mysql-5.5.63.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-5.5.63.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "5.6",
+          "version": "5.6.51",
+          "channel": "legacy",
+          "release_date": "2021-01-05",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/5.6/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-5.6/mysql-5.6.51.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 32411131
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-5.6.51.tar.gz"
+          ]
+        },
+        {
+          "branch": "5.7",
+          "version": "5.7.44",
+          "channel": "legacy",
+          "release_date": "2023-09-20",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/5.7/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-5.7/mysql-5.7.44.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 56570597
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-5.7.44.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.0",
+          "version": "8.0.46",
+          "channel": "legacy",
+          "release_date": "2026-04-07",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/8.0/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-8.0/mysql-8.0.46.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 484839791
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-8.0.46.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.4",
+          "version": "8.4.13",
+          "channel": "LTS",
+          "release_date": "2026-09-30",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/8.4/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 479316148
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-8.4.13.tar.gz"
+          ]
+        },
+        {
+          "branch": "9.0",
+          "version": "9.0.1",
+          "channel": "innovation",
+          "release_date": "2024-07-12",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.0/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-9.0/mysql-9.0.1.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 428335150
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.0.1.tar.gz"
+          ]
+        },
+        {
+          "branch": "9.1",
+          "version": "9.1.2",
+          "channel": "innovation",
+          "release_date": "2024-11-26",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.1/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.1.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.1/mysql-9.1.2.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.1/mysql-9.1.2.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.1.2.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.2",
+          "version": "9.2.2",
+          "channel": "innovation",
+          "release_date": "2025-02-21",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.2/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.2.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.2/mysql-9.2.2.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.2/mysql-9.2.2.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.2.2.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.3",
+          "version": "9.3.2",
+          "channel": "innovation",
+          "release_date": "2025-06-10",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.3/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.3.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.3/mysql-9.3.2.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.3/mysql-9.3.2.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.3.2.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.4",
+          "version": "9.4.2",
+          "channel": "innovation",
+          "release_date": "2025-09-04",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.4/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.4.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.4/mysql-9.4.2.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.4/mysql-9.4.2.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.4.2.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.5",
+          "version": "9.5.2",
+          "channel": "innovation",
+          "release_date": "2025-11-20",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.5/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.5.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.5/mysql-9.5.2.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.5/mysql-9.5.2.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.5.2.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.6",
+          "version": "9.6.1",
+          "channel": "innovation",
+          "release_date": "2026-01-16",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.6/en/",
+          "download_url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.6.1.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          },
+          "alternative_urls": [
+            "https://cdn.mysql.com/Downloads/MySQL-9.6/mysql-9.6.1.tar.gz"
+          ],
+          "download_attempts": [
+            {
+              "url": "https://cdn.mysql.com/Downloads/MySQL-9.6/mysql-9.6.1.tar.gz",
+              "ok": false,
+              "status": 404
+            },
+            {
+              "url": "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.6.1.tar.gz",
+              "ok": true,
+              "status": 200,
+              "size": null
+            }
+          ]
+        },
+        {
+          "branch": "9.7",
+          "version": "9.7.4",
+          "channel": "LTS",
+          "release_date": "2026-10-20",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/9.7/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-9.7/mysql-9.7.4.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 429487828
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-9.7.4.tar.gz"
+          ]
+        },
+        {
+          "branch": "26.7",
+          "version": "26.7.0",
+          "channel": "innovation",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/26.7/en/",
+          "note": "官方 GitHub 标签最高为 26.7.0；endoflife.date 记录为 26.7.1。",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-26.7/mysql-26.7.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 459475424
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-26.7.0.tar.gz"
+          ]
+        },
+        {
+          "branch": "26.10",
+          "version": "26.10.0",
+          "channel": "innovation",
+          "release_date": "2026-10-20",
+          "source": "https://github.com/mysql/mysql-server/tags",
+          "release_notes": "https://dev.mysql.com/doc/relnotes/mysql/26.10/en/",
+          "download_url": "https://cdn.mysql.com/Downloads/MySQL-26.10/mysql-26.10.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 462578883
+          },
+          "alternative_urls": [
+            "https://github.com/mysql/mysql-server/archive/refs/tags/mysql-26.10.0.tar.gz"
+          ]
+        }
+      ]
+    },
+    "mariadb": {
+      "title": "MariaDB",
+      "license": "GPL-2.0",
+      "versions": [
+        {
+          "branch": "13.1",
+          "version": "13.1.2",
+          "channel": "stable rolling",
+          "release_date": "2026-11-23",
+          "source": "https://downloads.mariadb.org/rest-api/mariadb/13.1/latest/",
+          "sha256": "097bf3b7692ebbe8106a854af4ada1f4ecb0759c93ebd946b536fe9ef78eaa7a",
+          "eol": null,
+          "download_url": "https://downloads.mariadb.org/rest-api/mariadb/13.1.2/mariadb-13.1.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 232317554
+          },
+          "alternative_urls": [
+            "https://archive.mariadb.org/mariadb-13.1.2/source/mariadb-13.1.2.tar.gz"
+          ]
+        },
+        {
+          "branch": "12.3",
+          "version": "12.3.4",
+          "channel": "LTS",
+          "release_date": "2026-11-16",
+          "source": "https://downloads.mariadb.org/rest-api/mariadb/12.3/latest/",
+          "sha256": "75aae4d48df905734e24a85b955bbcdc43f4b122b450bc4ad2bc92f5d1ac578d",
+          "eol": "2029-06-12",
+          "download_url": "https://downloads.mariadb.org/rest-api/mariadb/12.3.4/mariadb-12.3.4.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 231906229
+          },
+          "alternative_urls": [
+            "https://archive.mariadb.org/mariadb-12.3.4/source/mariadb-12.3.4.tar.gz"
+          ]
+        },
+        {
+          "branch": "11.8",
+          "version": "11.8.10",
+          "channel": "LTS",
+          "release_date": "2026-11-16",
+          "source": "https://downloads.mariadb.org/rest-api/mariadb/11.8/latest/",
+          "sha256": "77d62a86477d5b836da960f5228eb4e13458692ab775f2ad95d55fd4a4d3b117",
+          "eol": "2028-06-04",
+          "download_url": "https://downloads.mariadb.org/rest-api/mariadb/11.8.10/mariadb-11.8.10.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 230680570
+          },
+          "alternative_urls": [
+            "https://archive.mariadb.org/mariadb-11.8.10/source/mariadb-11.8.10.tar.gz"
+          ]
+        },
+        {
+          "branch": "11.4",
+          "version": "11.4.14",
+          "channel": "LTS",
+          "release_date": "2026-11-16",
+          "source": "https://downloads.mariadb.org/rest-api/mariadb/11.4/latest/",
+          "sha256": "5295025835da449871518606f50c1134047df978e43939e4553737dd078e1261",
+          "eol": "2029-05-29",
+          "download_url": "https://downloads.mariadb.org/rest-api/mariadb/11.4.14/mariadb-11.4.14.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 229840141
+          },
+          "alternative_urls": [
+            "https://archive.mariadb.org/mariadb-11.4.14/source/mariadb-11.4.14.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.11",
+          "version": "10.11.20",
+          "channel": "LTS",
+          "release_date": "2026-11-16",
+          "source": "https://downloads.mariadb.org/rest-api/mariadb/10.11/latest/",
+          "sha256": "ac5c003f725950a4cbf9829bd9b191b73f8ab0f2630d6dbc6292fc5244d3c7cb",
+          "eol": "2028-02-16",
+          "download_url": "https://downloads.mariadb.org/rest-api/mariadb/10.11.20/mariadb-10.11.20.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 123315355
+          },
+          "alternative_urls": [
+            "https://archive.mariadb.org/mariadb-10.11.20/source/mariadb-10.11.20.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.0",
+          "version": "10.0.38",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.0.38/source/mariadb-10.0.38.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 64755921
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.0.38.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.1",
+          "version": "10.1.48",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.1.48/source/mariadb-10.1.48.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 63769566
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.1.48.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.2",
+          "version": "10.2.44",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.2.44/source/mariadb-10.2.44.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 74425890
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.2.44.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.3",
+          "version": "10.3.39",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.3.39/source/mariadb-10.3.39.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 74469177
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.3.39.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.4",
+          "version": "10.4.34",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.4.34/source/mariadb-10.4.34.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 98597674
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.4.34.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.5",
+          "version": "10.5.29",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.5.29/source/mariadb-10.5.29.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 117805539
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.5.29.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.6",
+          "version": "10.6.28",
+          "channel": "end-of-life",
+          "source": "https://github.com/MariaDB/server/tags",
+          "download_url": "https://archive.mariadb.org/mariadb-10.6.28/source/mariadb-10.6.28.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 109119525
+          },
+          "alternative_urls": [
+            "https://github.com/MariaDB/server/archive/refs/tags/mariadb-10.6.28.tar.gz"
+          ]
+        }
+      ]
+    },
+    "nginx": {
+      "title": "Nginx",
+      "license": "BSD-2-Clause",
+      "versions": [
+        {
+          "branch": "1.30",
+          "version": "1.30.9",
+          "channel": "stable",
+          "source": "https://nginx.org/en/download.html",
+          "download_url": "https://nginx.org/download/nginx-1.30.9.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 1335461
+          }
+        },
+        {
+          "branch": "1.31",
+          "version": "1.31.11",
+          "channel": "mainline",
+          "source": "https://nginx.org/en/download.html",
+          "download_url": "https://nginx.org/download/nginx-1.31.11.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 1391900
+          }
+        },
+        {
+          "branch": "1.20",
+          "version": "1.20.2",
+          "channel": "legacy",
+          "source": "https://nginx.org/en/download.html",
+          "download_url": "https://nginx.org/download/nginx-1.20.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 1062124
+          }
+        },
+        {
+          "branch": "1.18",
+          "version": "1.18.0",
+          "channel": "legacy",
+          "source": "https://nginx.org/en/download.html",
+          "download_url": "https://nginx.org/download/nginx-1.18.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 1039530
+          }
+        }
+      ]
+    },
+    "apache": {
+      "title": "Apache HTTP Server",
+      "license": "Apache-2.0",
+      "versions": [
+        {
+          "branch": "2.4",
+          "version": "2.4.72",
+          "channel": "stable",
+          "source": "https://downloads.apache.org/httpd/",
+          "download_url": "https://downloads.apache.org/httpd/httpd-2.4.72.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 11145096
+          },
+          "alternative_urls": [
+            "https://archive.apache.org/dist/httpd/httpd-2.4.72.tar.gz"
+          ]
+        },
+        {
+          "branch": "2.2",
+          "version": "2.2.34",
+          "channel": "end-of-life",
+          "source": "https://archive.apache.org/dist/httpd/",
+          "download_url": "https://archive.apache.org/dist/httpd/httpd-2.2.34.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 7684419
+          }
+        }
+      ]
+    },
+    "redis": {
+      "title": "Redis",
+      "license": "Depends on version; see version_license",
+      "versions": [
+        {
+          "branch": "8.12",
+          "version": "8.12.2",
+          "channel": "latest",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": false,
+          "download_url": "https://download.redis.io/releases/redis-8.12.2.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 24320937
+          }
+        },
+        {
+          "branch": "8.10",
+          "version": "8.10.5",
+          "channel": "maintained",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": false,
+          "download_url": "https://download.redis.io/releases/redis-8.10.5.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 21656861
+          }
+        },
+        {
+          "branch": "8.8",
+          "version": "8.8.6",
+          "channel": "maintained",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": "2027-01-29",
+          "download_url": "https://download.redis.io/releases/redis-8.8.6.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 4505814
+          }
+        },
+        {
+          "branch": "8.6",
+          "version": "8.6.10",
+          "channel": "end-of-life",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": "2026-11-25",
+          "download_url": "https://download.redis.io/releases/redis-8.6.10.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 4288157
+          }
+        },
+        {
+          "branch": "8.4",
+          "version": "8.4.10",
+          "channel": "end-of-life",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": "2026-08-10",
+          "download_url": "https://download.redis.io/releases/redis-8.4.10.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 4149227
+          }
+        },
+        {
+          "branch": "8.2",
+          "version": "8.2.13",
+          "channel": "maintained",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": "2030-09-01",
+          "download_url": "https://download.redis.io/releases/redis-8.2.13.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 3934152
+          }
+        },
+        {
+          "branch": "8.0",
+          "version": "8.0.6",
+          "channel": "end-of-life",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "AGPLv3 / RSALv2 / SSPLv1",
+          "eol": "2026-12-01",
+          "download_url": "https://download.redis.io/releases/redis-8.0.6.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 3830134
+          }
+        },
+        {
+          "branch": "7.2",
+          "version": "7.2.17",
+          "channel": "maintained",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "BSD-3-Clause",
+          "eol": "2029-12-01",
+          "download_url": "https://download.redis.io/releases/redis-7.2.17.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 3412620
+          }
+        },
+        {
+          "branch": "7.0",
+          "version": "7.0.15",
+          "channel": "end-of-life",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "BSD-3-Clause",
+          "eol": "2024-07-29",
+          "download_url": "https://download.redis.io/releases/redis-7.0.15.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 2994329
+          }
+        },
+        {
+          "branch": "6.2",
+          "version": "6.2.24",
+          "channel": "maintained",
+          "source": "https://download.redis.io/releases/",
+          "version_license": "BSD-3-Clause",
+          "eol": "2027-04-01",
+          "download_url": "https://download.redis.io/releases/redis-6.2.24.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 2504111
+          }
+        }
+      ]
+    },
+    "memcached": {
+      "title": "Memcached",
+      "license": "BSD-3-Clause",
+      "versions": [
+        {
+          "branch": "1.6",
+          "version": "1.6.47",
+          "channel": "stable",
+          "release_date": "2026-12-12",
+          "source": "https://memcached.org/",
+          "download_url": "https://www.memcached.org/files/memcached-1.6.47.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 1279337
+          }
+        }
+      ]
+    },
+    "pureftpd": {
+      "title": "Pure-FTPd",
+      "license": "ISC",
+      "versions": [
+        {
+          "branch": "1.0",
+          "version": "1.0.55",
+          "channel": "stable",
+          "source": "https://download.pureftpd.org/pub/pure-ftpd/releases/",
+          "download_url": "https://download.pureftpd.org/pub/pure-ftpd/releases/pure-ftpd-1.0.55.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 665378
+          }
+        }
+      ]
+    },
+    "phpmyadmin": {
+      "title": "phpMyAdmin",
+      "license": "GPL-2.0",
+      "versions": [
+        {
+          "branch": "5.2",
+          "version": "5.2.3",
+          "channel": "stable",
+          "source": "https://www.phpmyadmin.net/",
+          "download_url": "https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 14446385
+          }
+        },
+        {
+          "branch": "4.9",
+          "version": "4.9.11",
+          "channel": "legacy",
+          "source": "https://files.phpmyadmin.net/phpMyAdmin/",
+          "download_url": "https://files.phpmyadmin.net/phpMyAdmin/4.9.11/phpMyAdmin-4.9.11-all-languages.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 10158204
+          }
+        },
+        {
+          "branch": "4.4",
+          "version": "4.4.15.10",
+          "channel": "legacy",
+          "source": "https://files.phpmyadmin.net/phpMyAdmin/",
+          "download_url": "https://files.phpmyadmin.net/phpMyAdmin/4.4.15.10/phpMyAdmin-4.4.15.10-all-languages.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 206,
+            "size": 9731680
+          }
+        },
+        {
+          "branch": "4.0",
+          "version": "4.0.10.20",
+          "channel": "legacy",
+          "source": "https://files.phpmyadmin.net/phpMyAdmin/",
+          "download_url": "https://files.phpmyadmin.net/phpMyAdmin/4.0.10.20/phpMyAdmin-4.0.10.20-all-languages.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 7203314
+          }
+        }
+      ]
+    },
+    "tomcat": {
+      "title": "Apache Tomcat",
+      "license": "Apache-2.0",
+      "versions": [
+        {
+          "branch": "11.0",
+          "version": "11.0.30",
+          "channel": "supported",
+          "source": "https://tomcat.apache.org/whichversion.html",
+          "download_url": "https://downloads.apache.org/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 14881990
+          },
+          "alternative_urls": [
+            "https://archive.apache.org/dist/tomcat/tomcat-11/v11.0.30/bin/apache-tomcat-11.0.30.tar.gz"
+          ]
+        },
+        {
+          "branch": "10.1",
+          "version": "10.1.63",
+          "channel": "supported",
+          "source": "https://tomcat.apache.org/whichversion.html",
+          "download_url": "https://downloads.apache.org/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 14815539
+          },
+          "alternative_urls": [
+            "https://archive.apache.org/dist/tomcat/tomcat-10/v10.1.63/bin/apache-tomcat-10.1.63.tar.gz"
+          ]
+        },
+        {
+          "branch": "9.0",
+          "version": "9.0.125",
+          "channel": "supported",
+          "source": "https://tomcat.apache.org/whichversion.html",
+          "download_url": "https://downloads.apache.org/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 13569408
+          },
+          "alternative_urls": [
+            "https://archive.apache.org/dist/tomcat/tomcat-9/v9.0.125/bin/apache-tomcat-9.0.125.tar.gz"
+          ]
+        },
+        {
+          "branch": "8.5",
+          "version": "8.5.100",
+          "channel": "end-of-life",
+          "source": "https://tomcat.apache.org/whichversion.html",
+          "download_url": "https://archive.apache.org/dist/tomcat/tomcat-8/v8.5.100/bin/apache-tomcat-8.5.100.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 10885192
+          }
+        },
+        {
+          "branch": "7.0",
+          "version": "7.0.109",
+          "channel": "end-of-life",
+          "source": "https://tomcat.apache.org/whichversion.html",
+          "download_url": "https://archive.apache.org/dist/tomcat/tomcat-7/v7.0.109/bin/apache-tomcat-7.0.109.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 9656576
+          }
+        }
+      ]
+    },
+    "openlitespeed": {
+      "title": "OpenLiteSpeed",
+      "license": "GPL-3.0",
+      "versions": [
+        {
+          "branch": "1.9",
+          "version": "1.9.6",
+          "channel": "latest",
+          "release_date": "2026-12-09",
+          "source": "https://github.com/litespeedtech/openlitespeed/releases/tag/v1.9.6",
+          "download_url": "https://github.com/litespeedtech/openlitespeed/archive/refs/tags/v1.9.6.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          }
+        }
+      ]
+    },
+    "tengine": {
+      "title": "Tengine",
+      "license": "BSD-2-Clause",
+      "versions": [
+        {
+          "branch": "3.2",
+          "version": "3.2.1",
+          "channel": "latest",
+          "release_date": "2026-12-12",
+          "source": "https://github.com/alibaba/tengine/releases/tag/3.2.1",
+          "download_url": "https://github.com/alibaba/tengine/archive/refs/tags/3.2.1.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          }
+        }
+      ]
+    },
+    "docker": {
+      "title": "Docker Engine",
+      "license": "Apache-2.0",
+      "versions": [
+        {
+          "branch": "29.10",
+          "version": "29.10.2",
+          "channel": "latest",
+          "release_date": "2026-12-10",
+          "source": "https://github.com/moby/moby/releases/tag/docker-v29.10.2",
+          "download_url": "https://download.docker.com/linux/static/stable/x86_64/docker-29.10.2.tgz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 78853339
+          },
+          "alternative_urls": [
+            "https://github.com/moby/moby/archive/refs/tags/docker-v29.10.2.tar.gz"
+          ]
+        }
+      ]
+    },
+    "pm2": {
+      "title": "PM2",
+      "license": "AGPL-3.0",
+      "versions": [
+        {
+          "branch": "7.1",
+          "version": "7.1.4",
+          "channel": "latest",
+          "source": "https://registry.npmjs.org/pm2/latest",
+          "download_url": "https://registry.npmjs.org/pm2/-/pm2-7.1.4.tgz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": null
+          }
+        }
+      ]
+    },
+    "nodejs": {
+      "title": "Node.js",
+      "license": "MIT",
+      "versions": [
+        {
+          "branch": "26.15",
+          "version": "26.15.1",
+          "channel": "LTS Lithium",
+          "release_date": "2026-12-17",
+          "source": "https://nodejs.org/dist/index.json",
+          "download_url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 130843924
+          }
+        },
+        {
+          "branch": "24.24",
+          "version": "24.24.0",
+          "channel": "LTS Krypton",
+          "release_date": "2026-12-07",
+          "source": "https://nodejs.org/dist/index.json",
+          "download_url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 117250702
+          }
+        },
+        {
+          "branch": "22.24",
+          "version": "22.24.0",
+          "channel": "LTS Jod",
+          "release_date": "2026-12-07",
+          "source": "https://nodejs.org/dist/index.json",
+          "download_url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 109288729
+          }
+        }
+      ]
+    },
+    "postgresql": {
+      "title": "PostgreSQL",
+      "license": "PostgreSQL",
+      "versions": [
+        {
+          "branch": "19.0",
+          "version": "19.0",
+          "channel": "supported",
+          "release_date": "2026-11-19",
+          "source": "https://www.postgresql.org/versions.json",
+          "eol": "2031-11-19",
+          "download_url": "https://ftp.postgresql.org/pub/source/v19.0/postgresql-19.0.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 31616585
+          }
+        },
+        {
+          "branch": "18.7",
+          "version": "18.7",
+          "channel": "supported",
+          "release_date": "2026-11-12",
+          "source": "https://www.postgresql.org/versions.json",
+          "eol": "2030-11-14",
+          "download_url": "https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 30399584
+          }
+        },
+        {
+          "branch": "17.12",
+          "version": "17.12",
+          "channel": "supported",
+          "release_date": "2026-11-12",
+          "source": "https://www.postgresql.org/versions.json",
+          "eol": "2029-11-08",
+          "download_url": "https://ftp.postgresql.org/pub/source/v17.12/postgresql-17.12.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 29118869
+          }
+        },
+        {
+          "branch": "16.16",
+          "version": "16.16",
+          "channel": "supported",
+          "release_date": "2026-11-12",
+          "source": "https://www.postgresql.org/versions.json",
+          "eol": "2028-11-09",
+          "download_url": "https://ftp.postgresql.org/pub/source/v16.16/postgresql-16.16.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 33764287
+          }
+        },
+        {
+          "branch": "15.20",
+          "version": "15.20",
+          "channel": "supported",
+          "release_date": "2026-11-12",
+          "source": "https://www.postgresql.org/versions.json",
+          "eol": "2027-11-11",
+          "download_url": "https://ftp.postgresql.org/pub/source/v15.20/postgresql-15.20.tar.gz",
+          "download_check": {
+            "ok": true,
+            "status": 200,
+            "size": 31561924
+          }
+        }
+      ]
+    }
+  }
+}

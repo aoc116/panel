@@ -1,0 +1,20 @@
+-r pip-common.txt
+# Python 3.7-3.9
+Flask==2.2.5
+Werkzeug==2.2.3
+Flask-Session==0.5.0
+cachelib==0.9.0
+Flask-Compress==1.13
+Flask-SQLAlchemy==3.0.5
+SQLAlchemy>=1.4.54,<2
+Jinja2>=3.1.6,<3.2
+MarkupSafe==2.1.5
+itsdangerous==2.1.2
+click==8.1.8
+gevent==22.10.2
+greenlet==2.0.2
+cryptography>=41.0.7,<44
+pyOpenSSL==24.2.1
+pycurl==7.45.2
+urllib3>=1.26.20,<2
+Pillow>=9.5,<11

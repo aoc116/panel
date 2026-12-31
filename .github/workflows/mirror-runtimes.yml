@@ -1,0 +1,50 @@
+name: Mirror open-source runtimes
+
+on:
+  workflow_dispatch:
+    inputs:
+      runtime:
+        description: "Runtime key from runtimes/runtimes_latest.json, or all"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - php
+          - mysql
+          - mariadb
+          - nginx
+          - apache
+          - redis
+          - memcached
+          - pureftpd
+          - phpmyadmin
+          - tomcat
+          - openlitespeed
+          - tengine
+          - docker
+          - pm2
+          - nodejs
+          - postgresql
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-runtimes
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Mirror runtime archives to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUNTIME: ${{ inputs.runtime || 'all' }}
+        run: python3 runtimes/mirror_runtimes.py --runtime "$RUNTIME"

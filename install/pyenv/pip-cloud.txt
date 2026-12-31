@@ -1,0 +1,10 @@
+# Optional providers from the original distribution. Install with the selected core file.
+aliyun-python-sdk-core>=2.13.36,<3
+aliyun-python-sdk-kms>=2.14,<3
+cos-python-sdk-v5>=1.9,<2
+oss2>=2.18,<3
+qiniu>=7.12,<8
+upyun>=2.5
+google-api-python-client>=2,<3
+google-auth-oauthlib>=0.4.6,<2
+google-cloud-storage>=2,<4
