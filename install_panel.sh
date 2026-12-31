@@ -14,6 +14,32 @@ python_bin=$root/pyenv/bin/python
 offline=${PANEL_OFFLINE:-0}
 die() { echo "安装中止：$*" >&2; exit 1; }
 
+panel_ipv4() {
+    local octet='(0|[1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5])'
+    [[ $1 =~ ^$octet\.$octet\.$octet\.$octet$ ]] || return 1
+    [[ ${1%%.*} -gt 0 && ${1%%.*} -ne 127 && ${1%%.*} -lt 224 ]]
+}
+
+panel_public_ip() {
+    local url addr
+    for url in https://api.ipify.org https://ifconfig.me/ip https://icanhazip.com https://ip.sb; do
+        addr=$(curl -4 -fsS --connect-timeout 3 --max-time 5 "$url" 2>/dev/null) || continue
+        addr=${addr%$'\r'}
+        if panel_ipv4 "$addr"; then printf '%s\n' "$addr"; return 0; fi
+    done
+    return 1
+}
+
+panel_local_ip() {
+    local addr
+    addr=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src"){print $(i+1); exit}}') || addr=
+    if panel_ipv4 "$addr"; then printf '%s\n' "$addr"; return 0; fi
+    for addr in $(hostname -I 2>/dev/null); do
+        if panel_ipv4 "$addr"; then printf '%s\n' "$addr"; return 0; fi
+    done
+    return 1
+}
+
 detect_os() {
     local ID= VERSION_ID= NAME= PRETTY_NAME=
     . "$1"
@@ -587,7 +613,14 @@ deploy() {
     elif command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
         ufw allow "$port/tcp" || echo '请检查 UFW'
     fi
-    echo "面板 $scheme://SERVER_IP:$port$(cat data/admin_path.pl)"
+    local public_ip= local_ip= admin_path
+    admin_path=$(cat data/admin_path.pl)
+    local_ip=$(panel_local_ip) || local_ip=
+    if [[ $offline != 1 ]]; then public_ip=$(panel_public_ip) || public_ip=; fi
+    echo "外网面板地址: $scheme://${public_ip:-${local_ip:-SERVER_IP}}:$port$admin_path"
+    if [[ -n $local_ip && -n $public_ip && $local_ip != "$public_ip" ]]; then
+        echo "内网面板地址: $scheme://$local_ip:$port$admin_path"
+    fi
     if [[ -n $password ]]; then printf 'username: %s\npassword: %s\n' "$username" "$password"; fi
     echo "保留安装记录和备份 $stage"
 }
@@ -630,7 +663,9 @@ main() {
         [[ ! -L $root && -f $root/BT-Panel && -x /etc/init.d/bt ]] || die '已有不完整安装，请先检查目录'
         existing=1
         port=${port:-$(cat "$root/data/port.pl")}
-        if [[ -z $tls && ! -e $root/data/ssl.pl ]]; then tls=0; fi
+        if [[ -z $tls ]]; then
+            if [[ -f $root/data/ssl.pl ]]; then tls=1; else tls=0; fi
+        fi
     fi
     port=${port:-$((10000 + RANDOM))}
     [[ $port =~ ^[1-9][0-9]{0,4}$ && $port -le 65535 ]] || die '端口范围应为 1–65535'
@@ -652,11 +687,11 @@ main() {
         read -rp "安装到 $root（已有面板将在切换时重启）？[y/N] " confirm
         [[ $confirm == y ]] || exit 1
         if [[ -z $tls ]]; then
-            read -rp '开启 SSL？[Y/n] ' reply
-            if [[ $reply == n ]]; then tls=0; fi
+            IFS= read -rp '开启 SSL？[y/N] ' reply || reply=
+            if [[ $reply == [yY] ]]; then tls=1; else tls=0; fi
         fi
     fi
-    tls=${tls:-1}
+    tls=${tls:-0}
     [[ $tls == 0 || $tls == 1 ]] || die 'PANEL_SSL 仅支持 0 或 1'
     mkdir -p /www/server
     exec 9>/www/server/.panel-install.lock
