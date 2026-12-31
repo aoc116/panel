@@ -12,6 +12,30 @@ class system:
     def __init__(self):
         self.setupPath = public.GetConfigValue('setup_path')
     
+    def _web_running(self, name):
+        import subprocess
+        try:
+            proc = subprocess.run(['/etc/init.d/' + name, 'status'], timeout=5,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            text = proc.stdout.decode('utf-8', 'replace').lower()
+            if not re.search(r'\b(?:not\s+running|stopped|inactive|dead)\b', text):
+                if proc.returncode == 0 or re.search(r'\brunning\b', text):
+                    return True
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        paths = {'nginx': ('nginx/logs/nginx.pid', 'nginx/sbin/nginx'),
+                 'httpd': ('apache/logs/httpd.pid', 'apache/bin/httpd')}
+        if name not in paths:
+            return False
+        pidfile, binary = paths[name]
+        try:
+            with open(os.path.join(self.setupPath, pidfile)) as fp:
+                pid = int(fp.read().strip())
+            return pid > 1 and os.path.samefile('/proc/%d/exe' % pid,
+                                                os.path.join(self.setupPath, binary))
+        except (ValueError, OSError):
+            return False
+
     def GetConcifInfo(self,get=None):
         #取环境配置信息
         if not 'config' in session:
@@ -22,7 +46,7 @@ class system:
         data = session['config']
         data['webserver'] = public.get_webserver()
         #PHP版本
-        phpVersions = ('52','53','54','55','56','70','71','72','73','74','80','81','82','83','84','85','86')
+        phpVersions = public.panel_php_versions()
         
         data['php'] = []
         
@@ -46,7 +70,7 @@ class system:
         phpport = '888'
         pstatus = False
         pauth = False
-        if os.path.exists(self.setupPath+'/nginx'): 
+        if os.path.isfile(self.setupPath+'/nginx/sbin/nginx'):
             data['webserver'] = 'nginx'
             serviceName = 'nginx'
             tmp['setup'] = os.path.exists(self.setupPath +'/nginx/sbin/nginx')
@@ -71,7 +95,7 @@ class system:
             except:
                 pass
             
-        elif os.path.exists(self.setupPath+'/apache'):
+        elif os.path.isfile(self.setupPath+'/apache/bin/httpd'):
             data['webserver'] = 'apache'
             serviceName = 'httpd'
             tmp['setup'] = os.path.exists(self.setupPath +'/apache/bin/httpd')
@@ -118,8 +142,8 @@ class system:
         tmp['type'] = data['webserver']
         tmp['version'] = public.readFile(self.setupPath + '/'+data['webserver']+'/version.pl');
         tmp['status'] = False
-        result = public.ExecShell('/etc/init.d/' + serviceName + ' status')
-        if result[0].find('running') != -1: tmp['status'] = True
+        if data['webserver']:
+            tmp['status'] = self._web_running(serviceName)
         data['web'] = tmp
         
         tmp = {}

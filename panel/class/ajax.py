@@ -23,7 +23,7 @@ class ajax:
     def GetNginxStatus(self,get):
         try:
             if not os.path.exists('/www/server/nginx/sbin/nginx'): return public.returnMsg(False,'未安装nginx')
-            process_cpu = {}
+            process_cpu = {'nginx': 0.0}
             worker = int(public.ExecShell("ps aux|grep nginx|grep 'worker process'|wc -l")[0])-1
             workermen = int(public.ExecShell("ps aux|grep nginx|grep 'worker process'|awk '{memsum+=$6};END {print memsum}'")[0]) / 1024
             for proc in psutil.process_iter():
@@ -33,31 +33,22 @@ class ajax:
             #取Nginx负载状态
             self.CheckStatusConf()
             result = public.httpGet('http://127.0.0.1/nginx_status')
-            is_curl = False
-            tmp = []
-            if result:
-                tmp = result.split()
-            if len(tmp) < 15: is_curl = True
-                
-            if is_curl:
-                result = public.ExecShell('curl http://127.0.0.1/nginx_status')[0]
-                tmp = result.split()
-            data = {}
-            if "request_time" in tmp:
-                data['accepts']  = tmp[8]
-                data['handled']  = tmp[9]
-                data['requests'] = tmp[10]
-                data['Reading']  = tmp[13]
-                data['Writing']  = tmp[15]
-                data['Waiting']  = tmp[17]
-            else:
-                data['accepts'] = tmp[9]
-                data['handled'] = tmp[7]
-                data['requests'] = tmp[8]
-                data['Reading'] = tmp[11]
-                data['Writing'] = tmp[13]
-                data['Waiting'] = tmp[15]
-            data['active'] = tmp[2]
+            import re
+            def parse_status(text):
+                if isinstance(text, bytes):
+                    text = text.decode('ascii', 'replace')
+                return re.search(
+                    r'Active connections:\s*(\d+)\s+server\s+accepts\s+handled\s+requests'
+                    r'[^\n]*\n\s*(\d+)\s+(\d+)\s+(\d+)[^\n]*\n'
+                    r'\s*Reading:\s*(\d+)\s+Writing:\s*(\d+)\s+Waiting:\s*(\d+)', text or '')
+            match = parse_status(result)
+            if not match:
+                match = parse_status(public.ExecShell(
+                    'curl -fsS --max-time 3 http://127.0.0.1/nginx_status')[0])
+            if not match:
+                raise ValueError('Invalid nginx stub_status response')
+            data = dict(zip(('active', 'accepts', 'handled', 'requests',
+                             'Reading', 'Writing', 'Waiting'), match.groups()))
             data['worker'] = worker
             data['workercpu'] = round(float(process_cpu["nginx"]),2)
             data['workermen'] = "%s%s" % (int(workermen), "MB")
@@ -84,14 +75,15 @@ class ajax:
         if public.get_webserver() != 'nginx': return
         filename = session['setupPath'] + '/panel/vhost/nginx/phpfpm_status.conf'
         if os.path.exists(filename):
-            if public.ReadFile(filename).find('nginx_status')!=-1: return
+            if 'nginx_status' in (public.ReadFile(filename) or ''): return
         
         conf = '''server {
     listen 80;
     server_name 127.0.0.1;
     allow 127.0.0.1;
-    location /nginx_status {
-        stub_status on;
+    deny all;
+    location = /nginx_status {
+        stub_status;
         access_log off;
     }
 }'''

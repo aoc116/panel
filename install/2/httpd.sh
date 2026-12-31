@@ -20,9 +20,9 @@ fetch() {
 mkdir -p /www/server
 exec 9>/www/server/.runtime.lock
 flock -w 180 9 || { echo "Another runtime task is busy" >&2; exit 1; }
-fetch install/common/lib.sh "$PANEL_WORK/lib.sh" ac24afd21870238783a2499ad18036eca47d9945d09087cb36468a8cac5f038e
+fetch install/common/lib.sh "$PANEL_WORK/lib.sh" 313b14bee3234032056f3573375e9c477f1cc62ca01acda864770b8475325398
 fetch install/common/runtime_fetch.py "$PANEL_WORK/runtime_fetch.py" 3d29d668b2615cd0171071ab0dce307114daac544a54c914594158ac20fd3d3e
-fetch install/common/apache.sh "$PANEL_WORK/apache.sh" f475bd77aa3ced8f2a824f6eb866728432abc46516d8866fc0ffbab4c476f56f
+fetch install/common/apache.sh "$PANEL_WORK/apache.sh" 88b6430db9b27f5aab13e761e40f8c42057f35a38a952dcbafae1dbd6dfae7dc
 fetch install/common/httpd.sh "$PANEL_WORK/httpd.sh" 4f06ed0568fb81ea9032b64d1d2610d58e169f755a2191fbc74834c460193d62
 if [[ $1 != uninstall ]]; then
     py=/www/server/panel/pyenv/bin/python

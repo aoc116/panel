@@ -394,7 +394,7 @@ def GetMemUsed():
 
 def check502():
     try:
-        phpversions = ['53', '54', '55', '56','70', '71', '72', '73', '74', '80']
+        phpversions = public.panel_php_versions()
         for version in phpversions:
             php_path = '/www/server/php/' + version + '/sbin/php-fpm'
             if not os.path.exists(php_path):

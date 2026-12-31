@@ -2874,13 +2874,13 @@ server
     
     #取当前可用PHP版本
     def GetPHPVersion(self,get):
-        phpVersions = ('00','other','52','53','54','55','56','70','71','72','73','74','80','81','82')
+        phpVersions = ['00', 'other'] + public.panel_php_versions()
         httpdVersion = ""
         filename = self.setupPath+'/apache/version.pl'
-        if os.path.exists(filename): httpdVersion = public.readFile(filename).strip()
+        if os.path.exists(filename): httpdVersion = '.'.join(public.readFile(filename).strip().split('.')[:2])
         
         if httpdVersion == '2.2': phpVersions = ('00','52','53','54')
-        if httpdVersion == '2.4': phpVersions = ('00','other','53','54','55','56','70','71','72','73','74','80','81','82')
+        if httpdVersion == '2.4': phpVersions.remove('52')
         if os.path.exists('/www/server/nginx/sbin/nginx'):
             cfile = '/www/server/nginx/conf/enable-php-00.conf'
             if not os.path.exists(cfile): public.writeFile(cfile,'')

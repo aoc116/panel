@@ -3,7 +3,7 @@
 #------------------------------
 # Nginx管理模块
 #------------------------------
-import public,os,re,shutil
+import public,os,re
 os.chdir("/www/server/panel")
 
 class nginx:
@@ -11,106 +11,90 @@ class nginx:
     nginxconf = "%s/nginx/conf/nginx.conf" % (setupPath)
     proxyfile = "%s/nginx/conf/proxy.conf" % (setupPath)
 
+    _settings = (
+        ('worker_processes', 'auto', '处理进程,auto表示自动,数字表示进程数'),
+        ('worker_connections', '4096', '最大并发链接数'),
+        ('keepalive_timeout', '60', '连接超时时间'),
+        ('gzip', 'on', '是否开启压缩传输'),
+        ('gzip_min_length', '1k', '最小压缩文件'),
+        ('gzip_comp_level', '2', '压缩率'),
+        ('client_max_body_size', '50m', '最大上传文件'),
+        ('server_names_hash_bucket_size', '512', '服务器名字的hash表大小'),
+        ('client_header_buffer_size', '32k', '客户端请求头buffer大小'),
+        ('client_body_buffer_size', '512k', '请求主体缓冲区'),
+    )
+
+    @staticmethod
+    def _directive(key):
+        return re.compile(r'(?m)(^|(?<=[;{}]))([ \t]*' + re.escape(key) +
+                          r'[ \t]+)([a-zA-Z]+|[0-9]+)([kKmMgGs]?)(?=[ \t;])')
+
     def GetNginxValue(self):
-        ngconfcontent = public.readFile(self.nginxconf)
-        proxycontent = public.readFile(self.proxyfile)
-        for i in [[ngconfcontent,self.nginxconf],[proxycontent,self.proxyfile]]:
-            if not i[0]:
-                return public.returnMsg(False,"Can not find nginx config file [ {} ]".format(i[1]))
-        unitrep = "[kmgKMG]"
-        conflist = []
-        ps = ["处理进程,auto表示自动,数字表示进程数","最大并发链接数","连接超时时间","是否开启压缩传输","最小压缩文件","压缩率","最大上传文件","服务器名字的hash表大小","客户端请求头buffer大小"]
-        gets = ["worker_processes","worker_connections","keepalive_timeout","gzip","gzip_min_length","gzip_comp_level","client_max_body_size","server_names_hash_bucket_size","client_header_buffer_size"]
-        n = 0
-        for i in gets:
-            rep = "(%s)\s+(\w+)" % i
-            k = re.search(rep, ngconfcontent)
-            if not k:
-                return public.returnMsg(False,"获取 key {} 失败".format(k))
-            k = k.group(1)
-            v = re.search(rep, ngconfcontent)
-            if not v:
-                return public.returnMsg(False,"获取 value {} 失败".format(v))
-            v = v.group(2)
-            if re.search(unitrep,v):
-                u = str.upper(v[-1])
-                v = v[:-1]
-                if len(u) == 1:
-                    psstr = u+"B，"+ps[n]
-                else:
-                    psstr = u + "，" + ps[n]
-            else:
-                u = ""
-                psstr = ps[n]
-            kv = {"name":k,"value":v,"unit":u,"ps":psstr}
-            conflist.append(kv)
-            n += 1
-        ps = ["请求主体缓冲区"]
-        gets = ["client_body_buffer_size"]
-        n = 0
-        for i in gets:
-            rep = "(%s)\s+(\w+)" % i
-            k = re.search(rep, proxycontent)
-            if not k:
-                return public.returnMsg(False,"获取 key {} 失败".format(k))
-            k=k.group(1)
-            v = re.search(rep, proxycontent)
-            if not v:
-                return public.returnMsg(False,"获取 value {} 失败".format(v))
-            v = v.group(2)
-            if re.search(unitrep, v):
-                u = str.upper(v[-1])
-                v = v[:-1]
-                if len(u) == 1:
-                    psstr = u+"B，"+ps[n]
-                else:
-                    psstr = u + "，" + ps[n]
-            else:
-                psstr = ps[n]
-                u = ""
-            kv = {"name":k, "value":v, "unit":u,"ps":psstr}
-            conflist.append(kv)
-            n+=1
-        print(conflist)
-        return conflist
+        main = public.readFile(self.nginxconf) or ''
+        proxy = public.readFile(self.proxyfile) or ''
+        result = []
+        for key, default, label in self._settings:
+            match = self._directive(key).search(main)
+            if not match and key == 'client_body_buffer_size':
+                match = self._directive(key).search(proxy)
+            value = match[3] + match[4] if match else default
+            unit = value[-1:].upper() if value[-1:] in 'kKmMgG' else ''
+            if unit:
+                label = unit + 'B，' + label
+                value = value[:-1]
+            elif key == 'keepalive_timeout':
+                value = value.rstrip('s')
+            result.append(dict(name=key, value=value, unit=unit, ps=label))
+        return result
 
-    def SetNginxValue(self,get):
-        ngconfcontent = public.readFile(self.nginxconf)
-        proxycontent = public.readFile(self.proxyfile)
-        if public.get_webserver() == 'nginx':
-            shutil.copyfile(self.nginxconf, '/tmp/ng_file_bk.conf')
-            shutil.copyfile(self.proxyfile, '/tmp/proxyfile_bk.conf')
-        conflist = []
-        getdict = get.__dict__
-        for i in getdict.keys():
-            if i != "__module__" and i != "__doc__" and i != "data" and i != "args" and i != "action":
-                getpost = {
-                    "name": i,
-                    "value": str(getdict[i])
-                }
-                conflist.append(getpost)
-
-        for c in conflist:
-            rep = "%s\s+[^kKmMgG\;\n]+" % c["name"]
-            if c["name"] == "worker_processes" or c["name"] == "gzip":
-                if not re.search("auto|on|off|\d+", c["value"]):
-                    return public.returnMsg(False, '参数值错误')
+    def SetNginxValue(self, get):
+        original = public.readFile(self.nginxconf)
+        if not original:
+            return public.returnMsg(False, '无法读取 nginx.conf')
+        previous = public.readFile(self.proxyfile)
+        main, proxy = original, previous or ''
+        for key, default, _ in self._settings:
+            if key not in vars(get):
+                continue
+            value = str(vars(get)[key])
+            pattern = {'gzip': 'on|off', 'worker_processes': 'auto|[0-9]+'}.get(key, '[0-9]+')
+            if not re.fullmatch(pattern, value):
+                return public.returnMsg(False, '参数值错误: ' + key)
+            directive = self._directive(key)
+            if directive.search(main):
+                main = directive.sub(lambda m: m[2] + value + m[4], main, count=1)
+                continue
+            unit = default[-1] if default[-1] in 'kmg' else ''
+            line = key + ' ' + value + unit + ';'
+            if key == 'client_body_buffer_size':
+                if directive.search(proxy):
+                    proxy = directive.sub(lambda m: m[2] + value + m[4], proxy, count=1)
+                else:
+                    proxy = proxy.rstrip() + '\n' + line + '\n'
+                if re.search(r'(?m)^\s*include\s+(?:[^;\n]*/)?proxy\.conf\s*;', main):
+                    continue
+                line = 'include proxy.conf;'
+            if key == 'worker_processes':
+                main = line + '\n' + main
             else:
-                if not re.search("\d+", c["value"]):
-                    return public.returnMsg(False, '参数值错误,请输入数字整数')
-            if re.search(rep,ngconfcontent):
-                newconf = "%s %s" % (c["name"],c["value"])
-                ngconfcontent = re.sub(rep,newconf,ngconfcontent)
-            elif re.search(rep,proxycontent):
-                newconf = "%s %s" % (c["name"], c["value"])
-                proxycontent = re.sub(rep, newconf , proxycontent)
-        public.writeFile(self.nginxconf,ngconfcontent)
-        public.writeFile(self.proxyfile, proxycontent)
-        isError = public.checkWebConfig()
-        if (isError != True):
-            shutil.copyfile('/tmp/ng_file_bk.conf', self.nginxconf)
-            shutil.copyfile('/tmp/proxyfile_bk.conf', self.proxyfile)
-            return public.returnMsg(False, 'ERROR: 配置出错<br><a style="color:red;">' + isError.replace("\n",
-                                                                                                          '<br>') + '</a>')
+                block = 'events' if key == 'worker_connections' else 'http'
+                main, count = re.subn(r'(?m)^[ \t]*' + block + r'\s*\{',
+                                      lambda m: m[0] + '\n    ' + line, main, count=1)
+                if not count:
+                    return public.returnMsg(False, '缺少配置段: ' + block)
+        try:
+            if proxy != (previous or '') and public.writeFile(self.proxyfile, proxy) is False:
+                raise OSError('无法写入 proxy.conf')
+            if main != original and public.writeFile(self.nginxconf, main) is False:
+                raise OSError('无法写入 nginx.conf')
+            result = public.checkWebConfig()
+            if result is not True:
+                raise ValueError(str(result))
+        except (OSError, ValueError) as exc:
+            if main != original:
+                public.writeFile(self.nginxconf, original)
+            if previous is not False and previous is not None and proxy != previous:
+                public.writeFile(self.proxyfile, previous)
+            return public.returnMsg(False, '配置出错: ' + str(exc))
         public.serviceReload()
         return public.returnMsg(True, '设置成功')

@@ -2053,13 +2053,28 @@ def sub_php_address(conf_file,rep,tsub,php_version):
     return True
 
 
+def panel_php_versions():
+    """Return installed-candidate identifiers, including legacy and configured branches."""
+    import json
+    versions = set('52 53 54 55 56 70 71 72 73 74 80 81 82 83 84 85 86'.split())
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'config', 'php_versions.json')
+    try:
+        with open(path, encoding='utf-8-sig') as fp:
+            extra = json.load(fp)
+        if isinstance(extra, list):
+            versions.update(str(v) for v in extra if re.fullmatch(r'[5-9][0-9]', str(v)))
+    except (OSError, ValueError):
+        pass
+    return sorted(versions)
+
+
 def sync_all_address():
     '''
         @name 同步所有PHP版本配置到配置文件
         @author hwliang<2020-10-24>
         @return void
     '''
-    php_versions = ['52','53','54','55','56','70','71','72','73','74','75','80','81','82']
+    php_versions = panel_php_versions()
     for phpv in php_versions:
         sync_php_address(phpv)
 

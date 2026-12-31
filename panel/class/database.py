@@ -773,6 +773,9 @@ SetLink
             except:
                 continue
 
+        if result['mem']:
+            result['mem'].setdefault('query_cache_type', 'OFF')
+            result['mem'].setdefault('query_cache_size', '0')
         if 'query_cache_type' in result['mem']:
             if result['mem']['query_cache_type'] != 'ON': result['mem']['query_cache_size'] = '0'
         return result
@@ -786,7 +789,7 @@ SetLink
         m_version = public.readFile('/www/server/mysql/version.pl')
         if not m_version: m_version = ''
         for g in gets:
-            if m_version.find('8.') == 0 and g in ['query_cache_type','query_cache_size']: 
+            if g in ('query_cache_type', 'query_cache_size') and not m_version.lower().startswith(('5.', 'mariadb_', '10.', '11.', '12.', '13.')):
                 n += 1
                 continue
             s = 'M'

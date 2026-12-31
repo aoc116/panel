@@ -61,7 +61,24 @@ pid-file = $data/mysql.pid
 bind-address = 127.0.0.1
 port = 3306
 character-set-server = utf8mb4
+key_buffer_size = 16M
+table_open_cache = 1024
+thread_cache_size = 16
+max_connections = 151
+innodb_buffer_pool_size = 128M
+innodb_log_buffer_size = 16M
+tmp_table_size = 32M
+max_heap_table_size = 32M
+sort_buffer_size = 256K
+read_buffer_size = 128K
+read_rnd_buffer_size = 256K
+join_buffer_size = 256K
+thread_stack = 1024K
+binlog_cache_size = 32K
 EOF
+    if [[ $engine == mariadb || $full == 5.* ]]; then
+        printf 'query_cache_type = 0\nquery_cache_size = 0\n' >> /etc/my.cnf
+    fi
     if [[ $engine == mysql && $full != 5.* ]]; then echo 'mysqlx = OFF' >> /etc/my.cnf; fi
     if [[ $engine == mariadb || $full == 5.[156].* ]]; then
         init=$prefix/scripts/mysql_install_db

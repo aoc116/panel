@@ -37,6 +37,7 @@ listen = $sock
 listen.owner = www
 listen.group = www
 listen.mode = 0660
+pm.status_path = /phpfpm_${v}_status
 pm = dynamic
 pm.max_children = 16
 pm.start_servers = 2
@@ -59,15 +60,28 @@ cleanup_php() {
 }
 if [[ ! -d $prefix && ! -e /etc/init.d/$svc ]]; then trap cleanup_php EXIT; fi
 publish etc
-if [[ -d $S/nginx/conf && ! -e $S/nginx/conf/enable-php-$v.conf ]]; then
-    cat > "$S/nginx/conf/enable-php-$v.conf" <<EOF
-location ~ [^/]\.php(/|$) {
-    try_files \$uri =404;
-    fastcgi_pass unix:$sock;
-    fastcgi_index index.php;
-    include fastcgi.conf;
-}
-EOF
+nginx_php_files "$S/nginx/conf" "$v"
+# publish preserves existing etc/. Update only the www pool.
+if ((v != 52)); then
+    "$PY" - "$prefix/etc/php-fpm.conf" "$v" <<'PYFPM'
+from pathlib import Path
+import re, sys
+file = Path(sys.argv[1])
+for path in [file] + sorted(file.parent.glob('php-fpm.d/*.conf')):
+    body = path.read_text()
+    pool = re.search(r'(?ms)^\s*\[www\][^\n]*\n.*?(?=^[ \t]*\[|\Z)', body)
+    if not pool:
+        continue
+    text = pool.group()
+    status = 'pm.status_path = /phpfpm_' + sys.argv[2] + '_status'
+    text, hits = re.subn(r'(?m)^[ \t]*pm\.status_path[ \t]*=.*$', status, text)
+    if not hits:
+        text = text.rstrip() + '\n' + status + '\n'
+    updated = body[:pool.start()] + text + body[pool.end():]
+    if updated != body:
+        path.write_text(updated)
+    break
+PYFPM
 fi
 if ((v == 52)); then
     command -v spawn-fcgi >/dev/null || die "PHP 5.2 requires spawn-fcgi"

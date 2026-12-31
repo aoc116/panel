@@ -21,7 +21,7 @@ class apache:
             pass
 
     def GetApacheStatus(self):
-        process_cpu = {}
+        process_cpu = {"httpd": 0.0}
         apacheconf = "%s/apache/conf/httpd.conf" % (self.setupPath)
         confcontent = public.readFile(apacheconf)
         rep = "#Include conf/extra/httpd-info.conf"
@@ -31,7 +31,7 @@ class apache:
             public.serviceReload()
         result = public.HttpGet('http://127.0.0.1/server-status?auto')
         try:
-            workermen = int(public.ExecShell("ps aux|grep httpd|grep 'start'|awk '{memsum+=$6};END {print memsum}'")[0]) / 1024
+            workermen = int(public.ExecShell("ps aux|grep '[h]ttpd'|awk '{memsum+=$6};END {print memsum}'")[0]) / 1024
         except:
             return public.returnMsg(False,"获取内存错误")
         for proc in psutil.process_iter():
@@ -42,7 +42,7 @@ class apache:
         data = {}
 
         # 计算启动时间
-        Uptime = re.search("ServerUptimeSeconds:\s+(.*)",result)
+        Uptime = re.search(r'(?m)^(?:ServerUptimeSeconds|Uptime):[ \t]+(\d+)', result)
         if not Uptime:
             return public.returnMsg(False, "获取启动时间错误")
         Uptime = int(Uptime.group(1))
@@ -76,9 +76,7 @@ class apache:
         date = "%s-%s-%s" % (date[2],date[1],date[0])
 
         reqpersec = re.search("ReqPerSec:\s+(.*)", result)
-        if not reqpersec:
-            return public.returnMsg(False, "获取 reqpersec  错误")
-        reqpersec = reqpersec.group(1)
+        reqpersec = reqpersec.group(1) if reqpersec else '0'
         if re.match("^\.", reqpersec):
             reqpersec = "%s%s" % (0,reqpersec)
         data["RestartTime"] = "%s %s" % (date,timedetail)
@@ -107,7 +105,7 @@ class apache:
     def GetApacheValue(self):
         apachedefaultcontent = public.readFile(self.apachedefaultfile)
         apachempmcontent = public.readFile(self.apachempmfile)
-        if not "mpm_event_module" in apachempmcontent:
+        if not apachempmcontent or 'mpm_event_module' not in apachempmcontent:
             return public.returnMsg(False,"没有找到 mpm_event_module 配置或 /www/server/apache/conf/extra/httpd-mpm.conf 配置为空")
         apachempmcontent = re.search("\<IfModule mpm_event_module\>(\n|.)+?\</IfModule\>",apachempmcontent).group()
         ps = ["秒，请求超时时间","保持连接","秒，连接超时时间","单次连接最大请求数"]
@@ -118,7 +116,7 @@ class apache:
         conflist = []
         n = 0
         for i in gets:
-            rep = "(%s)\s+(\w+)" % i
+            rep = r"(?m)^[ \t]*(%s)[ \t]+(\w+)" % i
             k = re.search(rep, apachedefaultcontent)
             if not k:
                 return public.returnMsg(False, "获取 Key {} 错误".format(k))
@@ -136,7 +134,7 @@ class apache:
         gets = ["StartServers","MaxSpareThreads","MinSpareThreads","ThreadsPerChild","MaxRequestWorkers","MaxConnectionsPerChild"]
         n = 0
         for i in gets:
-            rep = "(%s)\s+(\w+)" % i
+            rep = r"(?m)^[ \t]*(%s)[ \t]+(\w+)" % i
             k = re.search(rep, apachempmcontent)
             if not k:
                 return public.returnMsg(False, "获取 Key {} 错误".format(k))
@@ -154,7 +152,7 @@ class apache:
     def SetApacheValue(self,get):
         apachedefaultcontent = public.readFile(self.apachedefaultfile)
         apachempmcontent = public.readFile(self.apachempmfile)
-        if not "mpm_event_module" in apachempmcontent:
+        if not apachempmcontent or 'mpm_event_module' not in apachempmcontent:
             return public.returnMsg(False,"没有找到 mpm_event_module 配置或 /www/server/apache/conf/extra/httpd-mpm.conf 配置为空")
         conflist = []
         getdict = get.__dict__
@@ -176,7 +174,7 @@ class apache:
                     print(c["name"],c["value"])
                     return public.returnMsg(False, '参数值错误,请输入数字整数 %s %s' % (c["name"],c["value"]))
 
-            rep = "%s\s+\w+" % c["name"]
+            rep = r"(?m)^[ \t]*%s[ \t]+\w+" % re.escape(c["name"])
             if re.search(rep,apachedefaultcontent):
                 newconf = "%s %s" % (c["name"],c["value"])
                 apachedefaultcontent = re.sub(rep,newconf,apachedefaultcontent)
@@ -187,8 +185,8 @@ class apache:
         public.writeFile(self.apachempmfile, apachempmcontent)
         isError = public.checkWebConfig()
         if (isError != True):
-            shutil.copyfile('/tmp/_file_bk.conf', self.apachedefaultfile)
-            shutil.copyfile('/tmp/proxyfile_bk.conf', self.apachempmfile)
+            shutil.copyfile('/tmp/apdefault_file_bk.conf', self.apachedefaultfile)
+            shutil.copyfile('/tmp/apmpm_file_bk.conf', self.apachempmfile)
             return public.returnMsg(False, 'ERROR: 配置出错<br><a style="color:red;">' + isError.replace("\n",
                                                                                             '<br>') + '</a>')
         public.serviceReload()

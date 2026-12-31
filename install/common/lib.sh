@@ -123,7 +123,7 @@ prepare() {
             mv "$prefix" "$saved/"
             echo "Archived in $saved"
             if [[ $pkg == php ]]; then
-                rm -f "$S/nginx/conf/enable-php-$v.conf"
+                rm -f "$S/nginx/conf/enable-php-$v.conf" "$S/nginx/conf/enable-php-$v-pathinfo.conf"
                 rmdir "$S/php" 2>/dev/null || :
             fi
         fi
@@ -143,6 +143,52 @@ compile() {
     make -j"$J"
     make DESTDIR="$d/image" install
 }
+# Shared by both installation orders. Keep custom FastCGI settings.
+nginx_php_files() {
+    local dir=$1 ver=$2
+    [[ $ver =~ ^[0-9]{2}$ ]] || die "Invalid PHP version"
+    mkdir -p "$dir"
+    nginx_pathinfo "$dir"
+    nginx_php_locations "$dir" "$ver"
+}
+
+nginx_pathinfo() {
+    local dir=$1
+    if [[ ! -s $dir/pathinfo.conf ]]; then
+        cat > "$dir/pathinfo.conf" <<'PATHINFO'
+fastcgi_split_path_info ^(.+?\.php)(/.*)$;
+set $panel_path_info $fastcgi_path_info;
+fastcgi_param PATH_INFO $panel_path_info;
+fastcgi_param PATH_TRANSLATED $document_root$panel_path_info;
+PATHINFO
+    fi
+}
+
+nginx_php_locations() {
+    local dir=$1 ver=$2
+    if [[ ! -s $dir/enable-php-$ver.conf ]]; then
+        cat > "$dir/enable-php-$ver.conf" <<EOF
+location ~ [^/]\.php(/|$) {
+    try_files \$uri =404;
+    fastcgi_pass unix:/tmp/php-cgi-$ver.sock;
+    fastcgi_index index.php;
+    include fastcgi.conf;
+}
+EOF
+    fi
+    if [[ ! -s $dir/enable-php-$ver-pathinfo.conf ]]; then
+        cat > "$dir/enable-php-$ver-pathinfo.conf" <<EOF
+location ~ [^/]\.php(/|$) {
+    include pathinfo.conf;
+    try_files \$fastcgi_script_name =404;
+    fastcgi_pass unix:/tmp/php-cgi-$ver.sock;
+    fastcgi_index index.php;
+    include fastcgi.conf;
+}
+EOF
+    fi
+}
+
 # Publish only after compilation. Keep the previous tree available for recovery.
 publish() {
     local path backup
@@ -225,7 +271,13 @@ case ${1:-} in
     reload|graceful)
         if [[ $signal == restart ]]; then "$0" restart; else running && kill "-$signal" "$pid"; fi ;;
     restart) "$0" stop; "$0" start ;;
-    status) running ;;
+    status)
+        if running; then
+            echo "${0##*/} (pid $pid) is running..."
+            exit 0
+        fi
+        echo "${0##*/} is stopped"
+        exit 3 ;;
     *) exit 2 ;;
 esac
 INIT
