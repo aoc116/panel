@@ -15,13 +15,20 @@ class firewalld:
     def __init__(self):
         if self.__TREE: return
         self.__TREE = ElementTree()
-        self.__TREE.parse(self.__CONF_FILE)
+        # Before the first start only the vendor zone may exist.
+        zone = self.__CONF_FILE
+        if not os.path.isfile(zone):
+            zone = '/usr/lib/firewalld/zones/public.xml'
+        if os.path.isfile(zone):
+            self.__TREE.parse(zone)
+        else:
+            self.__TREE = ElementTree(Element('zone'))
         self.__ROOT = self.__TREE.getroot()
 
 
     # 获取端口列表
     def GetAcceptPortList(self):
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         data = []
         for p in mlist:
             if p.tag != 'port': continue
@@ -44,7 +51,7 @@ class firewalld:
     def DelAcceptPort(self, port, pool='tcp'):
         # 检查是否存在
         if not self.CheckPortAccept(pool, port): return True
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         m = False
         for p in mlist:
             if p.tag != 'port': continue
@@ -70,7 +77,7 @@ class firewalld:
     def DelUdpPort(self, port, pool='udp'):
         # 检查是否存在
         if not self.CheckPortAccept(pool, port): return True
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         m = False
         for p in mlist:
             if p.tag != 'port': continue
@@ -91,13 +98,13 @@ class firewalld:
 
     # 获取屏蔽IP列表
     def GetDropAddressList(self):
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         data = []
         for ip in mlist:
 
             if ip.tag != 'rule': continue
             tmp = {}
-            ch = ip.getchildren()
+            ch = list(ip)
             a=None
             for c in ch:
                 tmp['type']=None
@@ -111,13 +118,13 @@ class firewalld:
 
     # 获取 reject 信息
     def GetrejectLIST(self):
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         data = []
         for ip in mlist:
             #print(ip)
             if ip.tag != 'rule': continue
             tmp = {}
-            ch = ip.getchildren()
+            ch = list(ip)
             a=None
             flag = None
             for c in ch:
@@ -137,13 +144,13 @@ class firewalld:
 # 获取 accept 信息
 
     def Getacceptlist(self):
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         data = []
         for ip in mlist:
 
             if ip.tag != 'rule': continue
             tmp = {}
-            ch = ip.getchildren()
+            ch = list(ip)
             a=None
             flag = None
             for c in ch:
@@ -206,10 +213,10 @@ class firewalld:
     def DelDropAddress(self, address):
         # 检查是否存在
         if not self.CheckIpDrop(address): return True
-        mlist = self.__ROOT.getchildren()
+        mlist = list(self.__ROOT)
         for ip in mlist:
             if ip.tag != 'rule': continue
-            ch = ip.getchildren()
+            ch = list(ip)
             for c in ch:
 
                 if c.tag != 'source':continue
@@ -267,7 +274,7 @@ class firewalld:
             for i in self.__ROOT:
                 if i.tag == 'rule':
                     tmp = {}
-                    for c in i.getchildren():
+                    for c in list(i):
                         tmp['type'] = None
                         if c.tag == 'accept': tmp['type'] = 'accept'
                         if c.tag == 'source':
@@ -285,7 +292,7 @@ class firewalld:
             for i in self.__ROOT:
                 if i.tag == 'rule':
                     tmp = {}
-                    for c in i.getchildren():
+                    for c in list(i):
                         tmp['type'] = None
                         if c.tag == 'reject': tmp['type'] = 'reject'
                         if c.tag == 'source':
@@ -314,7 +321,18 @@ class firewalld:
 
     # 服务控制
     def FirewalldService(self, type):
-        public.ExecShell('systemctl ' + type + ' firewalld.service')
+        from firewalls import firewalls, _run
+        if type not in ('start', 'restart', 'stop', 'enable', 'disable', 'reload', 'status'):
+            return public.returnMsg(False, '无效的防火墙操作')
+        try:
+            if type in ('start', 'restart'):
+                # Do not start a restrictive zone if preloading failed.
+                firewalls.sync_essential_ports(backend='firewalld')
+            _run('systemctl', type, 'firewalld.service')
+            if type in ('start', 'restart'):
+                firewalls.sync_essential_ports(backend='firewalld', running=True)
+        except Exception as exc:
+            return public.returnMsg(False, '防火墙操作失败: ' + str(exc))
         return public.returnMsg(True, 'SUCCESS')
 
     # 保存配置

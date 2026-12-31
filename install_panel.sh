@@ -378,7 +378,7 @@ PY
     local dest=$stage/panel f overlay=${PANEL_OVERLAY:-}
     if [[ -z $overlay && -n $base && ${base##*/} == outer ]]; then overlay=$base/../panel; fi
     # Copy only audited paths. Never overlay a database, config or plugin.json.
-    for f in BTPanel/__init__.py class/{ajax,btkill,config,files,panelPing,panelPlugin,panelPort,panelSafe,public,system,tools,panel_source,panel_upgrade}.py \
+    for f in BTPanel/__init__.py class/{ajax,btkill,config,files,firewalls,firewalld,jobs,panelPing,panelPlugin,panelPort,panelSafe,public,system,tools,panel_source,panel_upgrade}.py \
              class/runtime_seed.json plugin/webssh/install.sh script/{ftp,install}.sh data/{default,system}.sql update.sh; do
         if [[ -n $overlay && -f $overlay/$f ]]; then
             mkdir -p "$(dirname "$dest/$f")"
@@ -490,11 +490,18 @@ with tempfile.TemporaryDirectory(prefix='.init-', dir=str(data)) as tmp:
 PY
 }
 
+# Reuse the standard-library-only panel helper with the deployed database.
+panel_firewall() {
+    (cd "$root" && "$python_bin" -I class/firewalls.py "$1" "$port") ||
+        echo "警告：防火墙同步失败 ($1)，请检查 SSH、面板 $port、80、443 的 TCP 规则" >&2
+}
+
 configure_panel() {
     cd "$root"
     local new_admin=0
     if [[ ! -e data/default.db ]]; then new_admin=1; fi
     init_panel_databases
+    panel_firewall --seed
     if ! id www >/dev/null 2>&1; then
         getent group www >/dev/null || groupadd www
         useradd -s /sbin/nologin -g www www
@@ -608,11 +615,7 @@ deploy() {
     [[ $ok == 1 ]] || die '面板健康检查失败'
     service_add
     switched=2
-    if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
-        firewall-cmd --add-port="$port/tcp" && firewall-cmd --permanent --add-port="$port/tcp" || echo '请检查防火墙'
-    elif command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
-        ufw allow "$port/tcp" || echo '请检查 UFW'
-    fi
+    panel_firewall --install
     local public_ip= local_ip= admin_path
     admin_path=$(cat data/admin_path.pl)
     local_ip=$(panel_local_ip) || local_ip=

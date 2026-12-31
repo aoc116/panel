@@ -302,7 +302,7 @@ class config:
         if get.domain:
             reg = r"^([\w\-\*]{1,100}\.){1,4}(\w{1,10}|\w{1,10}\.\w{1,10})$"
             if not re.match(reg, get.domain): return public.returnMsg(False,'SITE_ADD_ERR_DOMAIN')
-        oldPort = public.GetHost(True)
+        oldPort = public.readFile('data/port.pl').strip()
         if not 'port' in get:
             get.port = oldPort
         newPort = get.port
@@ -311,14 +311,20 @@ class config:
             if self.IsOpen(get.port):
                 return public.returnMsg(False,'PORT_CHECK_EXISTS',(get.port,))
             if int(get.port) >= 65535 or  int(get.port) < 100: return public.returnMsg(False,'PORT_CHECK_RANGE')
-            public.writeFile('data/port.pl',get.port)
             import firewalls
             get.ps = public.getMsg('PORT_CHECK_PS')
             fw = firewalls.firewalls()
-            fw.AddAcceptPort(get)
+            result = fw.AddAcceptPort(get, tcp_only=True)
+            if not result['status']:
+                return result
+            newPort = get.port
+            if not public.writeFile('data/port.pl', newPort):
+                return public.returnMsg(False, '面板端口保存失败')
             get.port = oldPort
             get.id = public.M('firewall').where("port=?",(oldPort,)).getField('id')
-            fw.DelAcceptPort(get)
+            if get.id and oldPort != newPort:
+                fw.DelAcceptPort(get)
+            get.port = newPort
             isReWeb = True
         
         if get.webname != session['title']: 

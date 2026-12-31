@@ -167,7 +167,7 @@ def control_init():
     clean_hook_log()
     run_new()
     clean_max_log('/www/server/cron',1024*1024*5,20)
-    #check_firewall()
+    check_firewall()
     check_dnsapi()
     clean_php_log()
     files_set_mode()
@@ -391,33 +391,14 @@ def check_dnsapi():
 
 
 
-#检测端口放行是否同步(仅firewalld)
+# Reconcile persistent and runtime rules, including externally started firewalls.
 def check_firewall():
     try:
-        if not os.path.exists('/usr/sbin/firewalld'): return False
-        data = public.M('firewall').field('port,ps').select()
-        import firewalld,firewalls
-        fs = firewalls.firewalls()
-        accept_ports = firewalld.firewalld().GetAcceptPortList()
-        
-        port_list = []
-        for port_info  in accept_ports:
-            if port_info['port'] in port_list: 
-                continue
-            port_list.append(port_info['port'])
-            
-        n = 0
-        for p in data:
-            if p['port'].find('.') != -1:
-                continue
-            if p['port'] in port_list:
-                continue
-            fs.AddAcceptPortAll(p['port'],p['ps'])
-            n+=1
-        #重载
-        if n: fs.FirewallReload()
-    except:
-        pass
+        from firewalls import firewalls
+        return firewalls.sync_essential_ports()
+    except Exception as exc:
+        print('防火墙巡检失败: {}'.format(exc), file=sys.stderr)
+        return False
 
 
 #尝试启动新架构

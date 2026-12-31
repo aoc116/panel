@@ -1,13 +1,128 @@
 #coding: utf-8
-import sys,os,public,re,firewalld,time
+import os, re, sys, time
+import shutil
+import sqlite3
+import subprocess
+from contextlib import closing
+
+# The installer runs this file with -I before Flask is started.
+if __name__ != '__main__':
+    import public, firewalld
+
+
+def _port(value):
+    match = re.fullmatch(r'([0-9]{1,5})(?:[:-]([0-9]{1,5}))?', str(value).strip())
+    if not match:
+        return None
+    lo = int(match[1])
+    hi = int(match[2] or lo)
+    if 1 <= lo <= hi <= 65535:
+        return str(lo) if lo == hi else '{}:{}'.format(lo, hi)
+
+
+def _essential(panel_port=None):
+    ports = {}
+    try:
+        with open('/etc/ssh/sshd_config', errors='replace') as config:
+            for line in config:
+                match = re.fullmatch(r'\s*Port(?:\s+|\s*=\s*)([0-9]+)\s*', line.split('#', 1)[0], re.I)
+                if match and _port(match[1]):
+                    ports[_port(match[1])] = 'SSH远程服务'
+    except FileNotFoundError:
+        pass
+    if not ports:
+        ports['22'] = 'SSH远程服务'
+    if panel_port is None:
+        with open('data/port.pl') as f:
+            panel_port = f.read().strip()
+    port = _port(panel_port)
+    if not port or ':' in port:
+        raise ValueError('无效的面板端口')
+    ports.setdefault(port, '面板默认端口')
+    ports.setdefault('80', '网站默认端口')
+    ports.setdefault('443', 'HTTPS默认端口')
+    return ports
+
+
+def _register(ports):
+    # Serialize read/insert without holding a database lock over firewall commands.
+    with closing(sqlite3.connect('file:data/default.db?mode=rw', uri=True)) as db, db:
+        db.execute('BEGIN IMMEDIATE')
+        saved = {_port(row[0]) for row in db.execute('SELECT port FROM firewall')}
+        saved.discard(None)
+        for port, note in ports.items():
+            if port not in saved:
+                db.execute('INSERT INTO firewall (port, ps, addtime) VALUES (?, ?, ?)',
+                           (port, note, time.strftime('%Y-%m-%d %X')))
+        return saved
+
+
+def _run(*args, allowed=(0,)):
+    result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            env=dict(os.environ, LC_ALL='C'), timeout=60,
+                            encoding='utf-8', errors='replace')
+    if result.returncode not in allowed:
+        raise RuntimeError('{}: {}'.format(' '.join(args), result.stdout.strip() or result.returncode))
+    return result
+
+
+def _firewalld_active():
+    return (shutil.which('firewall-cmd') and
+              _run('firewall-cmd', '--state', allowed=(0, 1, 252)).returncode == 0)
+
+
+def _firewalld_rules(rules, running_required=False):
+    active = _firewalld_active()
+    if running_required and not active:
+        raise RuntimeError('firewalld 未运行')
+    cmd = 'firewall-cmd' if active else 'firewall-offline-cmd'
+    permanent = [cmd] + (['--permanent'] if active else []) + ['--zone=public']
+    wanted = {rule.replace(':', '-') for rule in rules}
+    saved = set(_run(*permanent, '--list-ports').stdout.split())
+    for rule in sorted(wanted - saved):
+        _run(*permanent, '--add-port=' + rule)
+    if active:
+        runtime = ['firewall-cmd', '--zone=public', '--list-ports']
+        if wanted - saved or wanted - set(_run(*runtime).stdout.split()):
+            _run('firewall-cmd', '--reload')
+            if wanted - set(_run(*runtime).stdout.split()):
+                raise RuntimeError('public 区域端口未生效')
+
+
+def _ufw_rules(rules):
+    status = _run('ufw', 'status', allowed=(0, 1)).stdout
+    active = bool(re.search(r'^Status: active\s*$', status, re.M))
+    changed = False
+    for rule in rules:
+        output = _run('ufw', 'allow', rule).stdout
+        if 'Skipping adding existing rule' not in output or not re.search(
+                r'^' + re.escape(rule) + r'\s+ALLOW\b', status, re.M):
+            changed = True
+    if active and changed:
+        _run('ufw', 'reload')
+
+
+def _iptables_rules(rules):
+    changed = False
+    for rule in rules:
+        port, proto = rule.split('/')
+        args = ['INPUT', '-p', proto, '-m', 'state', '--state', 'NEW',
+                '-m', proto, '--dport', port, '-j', 'ACCEPT']
+        if _run('iptables', '-w', '5', '-C', *args, allowed=(0, 1)).returncode:
+            _run('iptables', '-w', '5', '-I', *args)
+            changed = True
+    if changed and os.access('/etc/init.d/iptables', os.X_OK):
+        _run('/etc/init.d/iptables', 'save')
+
+
 class firewalls:
     __isFirewalld = False
     __isUfw = False
     __Obj = None
     
     def __init__(self):
-        if os.path.exists('/usr/sbin/firewalld'): self.__isFirewalld = True
-        if os.path.exists('/usr/sbin/ufw'): self.__isUfw = True
+        if shutil.which('firewall-cmd') or shutil.which('firewall-offline-cmd'): self.__isFirewalld = True
+        if shutil.which('ufw'): self.__isUfw = True
         if self.__isFirewalld:
             try:
                 self.__Obj = firewalld.firewalld()
@@ -23,6 +138,9 @@ class firewalls:
             data['ports'] = self.__Obj.GetAcceptPortList()
             addtime = time.strftime('%Y-%m-%d %X',time.localtime())
             for i in range(len(data['ports'])):
+                # Legacy database rows have no protocol field and replay as TCP.
+                if data['ports'][i].get('protocol') != 'tcp':
+                    continue
                 tmp = self.CheckDbExists(data['ports'][i]['port'])
                 if not tmp: public.M('firewall').add('port,ps,addtime',(data['ports'][i]['port'],'',addtime))
                           
@@ -120,72 +238,92 @@ class firewalls:
         return public.returnMsg(True,'DEL_SUCCESS')
     
     
-    #添加放行端口
-    def AddAcceptPort(self,get):
-        import re
-        src_port = get.port
-        get.port = get.port.replace('-',':')
-        rep = r"^\d{1,5}(:\d{1,5})?$"
-        if not re.search(rep,get.port):
-            return public.returnMsg(False,'PORT_CHECK_RANGE')
-
-        import time
-        port = get.port
-        ps = get.ps
-        is_exists = public.M('firewall').where("port=? or port=?",(port,src_port)).count()
-        if is_exists: return public.returnMsg(False,'端口已经放行过了!')
-        notudps = ['80','443','8888','888','39000:40000','21','22']
-        if self.__isUfw:
-            public.ExecShell('ufw allow ' + port + '/tcp')
-            if not port in notudps: public.ExecShell('ufw allow ' + port + '/udp')
-        else:
-            if self.__isFirewalld:
-                #self.__Obj.AddAcceptPort(port)
-                port = port.replace(':','-')
-                public.ExecShell('firewall-cmd --permanent --zone=public --add-port='+port+'/tcp')
-                if not port in notudps: public.ExecShell('firewall-cmd --permanent --zone=public --add-port='+port+'/udp')
-            else:
-                public.ExecShell('iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport '+port+' -j ACCEPT')
-                if not port in notudps: public.ExecShell('iptables -I INPUT -p tcp -m state --state NEW -m udp --dport '+port+' -j ACCEPT')
-        public.WriteLog("TYPE_FIREWALL", 'FIREWALL_ACCEPT_PORT',(port,))
-        addtime = time.strftime('%Y-%m-%d %X',time.localtime())
-        if not is_exists: public.M('firewall').add('port,ps,addtime',(port,ps,addtime))
-        self.FirewallReload()
-        return public.returnMsg(True,'ADD_SUCCESS')
-
-
-    #添加放行端口
-    def AddAcceptPortAll(self,port,ps):
-        import re
-        port = port.replace('-',':')
-        rep = r"^\d{1,5}(:\d{1,5})?$"
-        if not re.search(rep,port):
-            return False
-        if self.__isUfw:
-            public.ExecShell('ufw allow ' + port + '/tcp')
-            public.ExecShell('ufw allow ' + port + '/udp')
-        else:
-            if self.__isFirewalld:
-                port = port.replace(':','-')
-                public.ExecShell('firewall-cmd --permanent --zone=public --add-port='+port+'/tcp')
-                public.ExecShell('firewall-cmd --permanent --zone=public --add-port='+port+'/udp')
-            else:
-                public.ExecShell('iptables -I INPUT -p tcp -m state --state NEW -m tcp --dport '+port+' -j ACCEPT')
-                public.ExecShell('iptables -I INPUT -p tcp -m state --state NEW -m udp --dport '+port+' -j ACCEPT')
+    @staticmethod
+    def sync_essential_ports(extra=None, panel_port=None, backend=None, running=False,
+                             seed_only=False, udp=False):
+        errors = []
+        ports = _essential(panel_port)
+        if extra:
+            port, note = extra
+            port = _port(port)
+            if not port:
+                raise ValueError('无效端口')
+        try:
+            saved = _register(ports)
+            if panel_port is None:
+                for item in sorted(saved):
+                    ports.setdefault(item, '')
+        except sqlite3.Error as exc:
+            errors.append('firewall 数据库: ' + str(exc))
+        # A failed change must not queue a new port for a later job to open.
+        if extra:
+            ports.setdefault(port, note)
+        if not seed_only:
+            rules = [p + '/tcp' for p in ports]
+            if extra and udp and port not in ('80', '443', '8888', '888', '39000:40000', '21', '22'):
+                rules.append(port + '/udp')
+            handlers = []
+            if backend == 'firewalld' or shutil.which('firewall-cmd') or shutil.which('firewall-offline-cmd'):
+                handlers.append(lambda: _firewalld_rules(rules, running))
+            if not backend and shutil.which('ufw'):
+                handlers.append(lambda: _ufw_rules(rules))
+            if not handlers and shutil.which('iptables'):
+                handlers.append(lambda: _iptables_rules(rules))
+            if not handlers:
+                errors.append('未检测到可用的防火墙工具')
+            for apply_rules in handlers:
+                try:
+                    apply_rules()
+                except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                    errors.append(str(exc))
+        if errors:
+            raise RuntimeError('；'.join(errors))
+        if extra:
+            try:
+                _register({port: note})
+            except sqlite3.Error as exc:
+                raise RuntimeError('firewall 数据库: ' + str(exc)) from exc
         return True
-    
+
+    def AddAcceptPort(self, get, tcp_only=False):
+        port = _port(get.port)
+        if not port:
+            return public.returnMsg(False, 'PORT_CHECK_RANGE')
+        try:
+            self.sync_essential_ports(extra=(port, get.ps), udp=not tcp_only)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return public.returnMsg(False, '端口同步失败: ' + str(exc))
+        public.WriteLog('TYPE_FIREWALL', 'FIREWALL_ACCEPT_PORT', (port,))
+        return public.returnMsg(True, 'ADD_SUCCESS')
+
+    def AddAcceptPortAll(self, port, ps):
+        if not _port(port):
+            return False
+        return self.sync_essential_ports(extra=(port, ps), udp=True)
+
     #删除放行端口
     def DelAcceptPort(self,get):
         port = get.port
         id = get.id
         try:
-            if(port == public.GetHost(True) or port == public.readFile('data/port.pl').strip()): return public.returnMsg(False,'FIREWALL_PORT_PANEL')
+            if _port(port) in _essential(): return public.returnMsg(False,'FIREWALL_PORT_PANEL')
+            if not _port(port):
+                return public.returnMsg(False, 'PORT_CHECK_RANGE')
+            port = _port(port)
             if self.__isUfw:
                 public.ExecShell('ufw delete allow ' + port + '/tcp')
                 public.ExecShell('ufw delete allow ' + port + '/udp')
             else:
                 if self.__isFirewalld:
-                    #self.__Obj.DelAcceptPort(port)
+                    port = port.replace(':', '-')
+                    if not _firewalld_active():
+                        for proto in ('tcp', 'udp'):
+                            spec = port + '/' + proto
+                            cmd = ['firewall-offline-cmd', '--zone=public']
+                            if spec in _run(*cmd, '--list-ports').stdout.split():
+                                _run(*cmd, '--remove-port=' + spec)
+                        public.M('firewall').where("id=?",(id,)).delete()
+                        return public.returnMsg(True,'DEL_SUCCESS')
                     public.ExecShell('firewall-cmd --permanent --zone=public --remove-port='+port+'/tcp')
                     public.ExecShell('firewall-cmd --permanent --zone=public --remove-port='+port+'/udp')
                 else:
@@ -318,5 +456,12 @@ class firewalls:
         data['status'] = status
         data['ping'] = isPing
         return data
-        
-    
+
+
+if __name__ == '__main__':
+    if len(sys.argv) != 3 or sys.argv[1] not in ('--seed', '--install'):
+        sys.exit(2)
+    try:
+        firewalls.sync_essential_ports(panel_port=sys.argv[2], seed_only=sys.argv[1] == '--seed')
+    except Exception as exc:
+        sys.exit(str(exc))
