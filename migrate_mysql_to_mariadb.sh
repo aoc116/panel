@@ -650,7 +650,18 @@ def preflight(args, b):
             p = Path(root) / name
             require(not p.is_symlink() and p.lstat().st_dev == DATA.stat().st_dev and
                     not name.endswith('.isl'), '不支持外部表空间、链接或跨卷文件 ' + str(p))
-    require(not re.search(r'(?im)^\s*(?:innodb[-_](?:data[-_]home[-_]dir|log[-_]group[-_]home[-_]dir|undo[-_]directory|directories)|keyring.*|plugin[-_]load.*|init[-_]file|skip[-_]grant[-_]tables)\s*(?:=|$)', CNF.read_text()),
+    config = CNF.read_text()
+    # 逐项检查，避免后面的标准值掩盖前面的外部路径。
+    for line in config.splitlines():
+        name, _, value = line.partition('=')
+        key = name.strip().lower().replace('-', '_')
+        if key not in ('innodb_data_home_dir', 'innodb_log_group_home_dir'):
+            continue
+        value = value.partition('#')[0].strip()
+        if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+            value = value[1:-1]
+        require(value.rstrip('/') == str(DATA), key + ' 未指向标准数据目录 ' + str(DATA) + '，需手工评估')
+    require(not re.search(r'(?im)^\s*(?:innodb[-_](?:undo[-_]directory|directories)|keyring.*|plugin[-_]load.*|init[-_]file|skip[-_]grant[-_]tables)\s*(?:=|$)', config),
             '存在外部数据路径、插件或认证特殊配置，需手工评估')
     return dict(data=DATA.stat().st_ino, mysql=HOME.stat().st_ino, panel=panel, password=password,
                 version=version, socket=sock, pid=pid, events=events, size=size), conf, inv, passwords
