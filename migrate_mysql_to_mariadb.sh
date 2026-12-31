@@ -573,9 +573,20 @@ def preflight(args, b):
         real = path.resolve(strict=True)
         require(real in allowed and not os.path.ismount(str(real)) and os.fsencode(real) not in mountpoints,
                 '非标准面板路径或目标本身是挂载点 ' + str(path))
-    for path in (INIT, INSTALL, CNF):
-        require(path.stat().st_uid == 0 and not path.stat().st_mode & 0o022,
+    for path in (INIT, INSTALL):
+        meta = path.stat()
+        require(meta.st_uid == 0 and not meta.st_mode & 0o022,
                 '需要 root 所有且不可被组或其他用户修改 ' + str(path))
+    # 旧版宝塔可能以 mysql:mysql 0600 安装 my.cnf。
+    import pwd
+    owners = {0}
+    try:
+        owners.add(pwd.getpwnam('mysql').pw_uid)
+    except KeyError:
+        pass  # 未创建 mysql 用户时只允许 root
+    cnf_stat = CNF.stat()
+    require(cnf_stat.st_uid in owners and not cnf_stat.st_mode & 0o002,
+            '需要 root 或 mysql 所有且不可被其他用户修改 ' + str(CNF))
     require(os.access(str(INIT), os.X_OK), 'mysqld init 不可执行')
     for cmd in ('mysql', 'mysqldump', 'mysqlcheck', 'mysqld'):
         require(os.access(str(HOME / 'bin' / cmd), os.X_OK), '缺少 ' + cmd)
