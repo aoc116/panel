@@ -466,7 +466,8 @@ class ajax(RedisManager):
         try:
             raw = panel_source.download(CUSTOM_UPDATE_JSON_URL, 65536)
             info = panel_upgrade.manifest(raw)
-            current = panel_upgrade.number(public.version())
+            info['current'] = public.version()
+            current = panel_upgrade.number(info['current'])
             if panel_upgrade.number(info['version']) <= current:
                 return public.returnMsg(False, info)
             flag = get.get('toUpdate') if isinstance(get, dict) else getattr(get, 'toUpdate', None)
@@ -476,10 +477,19 @@ class ajax(RedisManager):
                 return public.returnMsg(False, '安装更新需要 POST')
             if not public.IsRestart():
                 return public.returnMsg(False, 'EXEC_ERR_TASK')
-            blob = panel_source.download(info['downUrl'], panel_upgrade.LIMIT, 60)
+            args = get if isinstance(get, dict) else vars(get)
+            if args.get('expected_sha256', info['sha256']) != info['sha256']:
+                return public.returnMsg(False, '发布包已发生变化，请重新检查更新')
+            blob = panel_source.download(info['downUrl'], panel_upgrade.LIMIT, 120)
             if not public.IsRestart():
                 return public.returnMsg(False, 'EXEC_ERR_TASK')
             backup = panel_upgrade.apply(info, blob)
+            # WSGI closes the response after transmission. The worker has a bounded fallback.
+            from flask import after_this_request
+            @after_this_request
+            def notify_worker(response):
+                response.call_on_close(lambda: panel_upgrade.response_sent(backup))
+                return response
         except panel_upgrade.UpdateError as err:
             return public.returnMsg(False, str(err))
         except Exception:

@@ -1,6 +1,9 @@
 {
-  "version": "7.7.0",
-  "updateMsg": "Open Panel 7.7 修复版：修复软件列表、更新源与 Python 兼容问题，更新源切换为 aoc116/panel。",
-  "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/packages/LinuxPanel-7.7.0.zip",
-  "sha256": "23baeb31d4fdbc12d6481d9e4e20a7cc87ad62d9cd1a44fa60c686e6c10934b1"
+  "version": "7.7.1",
+  "uptime": 1798731064,
+  "updateMsg": "恢复首页一键更新，支持全量包校验、自动备份和失败回滚。",
+  "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
+  "sha256": "a962978bdf6d18159f2e426e286212ac578829e10526729a35930f21699ed5cb",
+  "is_beta": 0,
+  "force": false
 }

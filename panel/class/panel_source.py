@@ -14,6 +14,7 @@ BASE = 'https://raw.githubusercontent.com/aoc116/panel/main/'
 CUSTOM_PLUGIN_URL = BASE + 'plugin.json'
 CUSTOM_UPDATE_JSON_URL = BASE + 'version.json'
 PACKAGE_BASE = BASE + 'packages/'
+FULL_PACKAGE_URL = BASE + 'install/src/panel6.zip'
 CACHE = 'data/plugin.json'
 SEED = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'runtime_seed.json')
 

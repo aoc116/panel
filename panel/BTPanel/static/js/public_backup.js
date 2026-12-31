@@ -2999,22 +2999,13 @@ bt.system = {
             if (callback) callback(rdata);
         })
     },
-    check_update: function(callback, check) {
-        var data = {};
-        if (check == undefined) data = { check: true };
-        if (check === false) data = {}
-        if (check) var load = bt.load(lan.index.update_get);
-        bt.send('UpdatePanel', 'ajax/UpdatePanel', data, function(rdata) {
-            if (check) load.close();
-            if (callback) callback(rdata);
-        })
+    check_update: function(callback) {
+        bt.send('UpdatePanel', 'ajax/UpdatePanel', {check: 1}, callback);
     },
-    to_update: function(callback) {
-        var load = bt.load(lan.index.update_the);
-        bt.send('UpdatePanel', 'ajax/UpdatePanel', { toUpdate: 'yes' }, function(rdata) {
-            load.close();
-            if (callback) callback(rdata);
-        })
+    to_update: function(callback, digest) {
+        var data = {toUpdate: 1};
+        if (digest) data.expected_sha256 = digest;
+        bt.send('UpdatePanel', 'ajax/UpdatePanel', data, callback);
     },
     reload_panel: function(callback) {
         bt.send('ReWeb', 'system/ReWeb', {}, function(rdata) {
