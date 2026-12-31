@@ -1908,7 +1908,7 @@ function ajaxSetup() {
             my_headers['x-http-token'] = request_token
         }
     }
-    request_token_cookie = getCookie('request_token');
+    var request_token_cookie = getCookie(window.location.protocol === 'https:' ? 'request_token_ssl' : 'request_token');
     if (request_token_cookie) {
         my_headers['x-cookie-token'] = request_token_cookie
     }

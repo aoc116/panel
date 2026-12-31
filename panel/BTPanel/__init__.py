@@ -95,13 +95,13 @@ else:
 app.config['SESSION_PERMANENT'] = True
 app.config['SESSION_USE_SIGNER'] = True
 app.config['SESSION_KEY_PREFIX'] = 'BT_:'
-app.config['SESSION_COOKIE_NAME'] = public.md5(uuid.UUID(int=uuid.getnode()).hex[-12:])
+# An HTTP response cannot overwrite an existing Secure cookie.
+_cookie_suffix = '_ssl' if app.config['SSL'] else ''
+app.config['SESSION_COOKIE_NAME'] = public.md5(uuid.UUID(int=uuid.getnode()).hex[-12:]) + _cookie_suffix
+REQUEST_TOKEN_COOKIE = 'request_token' + _cookie_suffix
 app.config['PERMANENT_SESSION_LIFETIME'] = 86400 * 30
-if app.config['SSL']:
-    app.config['SESSION_COOKIE_SAMESITE'] = 'None'
-    app.config['SESSION_COOKIE_SECURE'] = True
-else:
-    app.config['SESSION_COOKIE_SAMESITE'] = None
+app.config['SESSION_COOKIE_SECURE'] = app.config['SSL']
+app.config['SESSION_COOKIE_SAMESITE'] = 'None' if app.config['SSL'] else 'Lax'
 Session(app)
 if not app.secret_key or type(app.session_interface).__name__ == 'NullSessionInterface':
     raise RuntimeError('Session backend unavailable: {} ({})'.format(
@@ -1630,7 +1630,7 @@ class run_exec:
 def check_csrf():
     # CSRF校验
     if app.config['DEBUG']: return True
-    request_token = request.cookies.get('request_token')
+    request_token = request.cookies.get(REQUEST_TOKEN_COOKIE)
     if session['request_token'] != request_token: return False
     http_token = request.headers.get('x-http-token')
     if not http_token: return False
@@ -1726,7 +1726,7 @@ def is_login(result):
             if app.config['SSL'] and request.full_path.find('/login?tmp_token=') == 0:
                 samesite = 'None'
                 secure = True
-            result.set_cookie('request_token', request_token, 
+            result.set_cookie(REQUEST_TOKEN_COOKIE, request_token,
             max_age=86400 * 30,
             samesite= samesite,
             secure=secure
