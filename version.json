@@ -1,9 +1,9 @@
 {
-  "version": "7.7.3",
-  "uptime": 1798746590,
-  "updateMsg": "Nginx/Tengine 补齐 OpenResty Lua 模块（兼容网站监控报表与 WAF），并修复 CentOS 8 编译 PHP 8.4+ 链接报错。",
+  "version": "7.7.4",
+  "uptime": 1798748134,
+  "updateMsg": "新增 6 大主流系统（CentOS 8/9、Debian 12/13、Ubuntu 22/24）常用环境预编译极速安装支持，未命中自动回退源码编译。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "3691b52aa78a2965db010b02694b867d36a34594d3e21fc3ffcbf235c8c4f33f",
+  "sha256": "99a2bd253a0b524a3967a4f7d7422e49f59f0807fe7a7fe4efbc15e7357878dd",
   "is_beta": 0,
   "force": false
 }

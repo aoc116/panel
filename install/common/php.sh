@@ -4,7 +4,23 @@ v=${2//./}
 if [[ $2 =~ ^([578])\.([0-9])\.[0-9]+$ ]]; then v=${BASH_REMATCH[1]}${BASH_REMATCH[2]}; fi
 [[ $v =~ ^(5[2-6]|7[0-4]|8[0-6])$ ]] || die 'invalid PHP version'
 pkg=php svc=php-fpm-$v prefix=$S/php/$v
+ssl11=$S/php/openssl11
+private_ssl=0
+verify_ssl11() {
+    local binary linked so
+    for binary in "$stage/bin/php" "$stage/sbin/php-fpm"; do
+        linked=$(env -u LD_LIBRARY_PATH ldd "$binary") || return 1
+        for so in libssl.so.1.1 libcrypto.so.1.1; do
+            [[ $linked == *"$so => $ssl11/lib/$so "* ]] || return 1
+        done
+    done
+    env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
+        exit(strpos(OPENSSL_VERSION_TEXT, "OpenSSL 1.1.1w ") === 0 ? 0 : 1);
+    '
+}
+
 prepare "$@"
+if (( ! prebuilt )); then
 # Keep compatibility sources in PANEL_ASSETS[/runtimes] for offline installs.
 compat_source() {
     local file=$1 sum=$2 url=$3 base
@@ -27,7 +43,6 @@ compat_source() {
     printf '%s  %s\n' "$sum" "$d/$file" | sha256sum -c - || die "SHA256 mismatch: $file"
 }
 
-ssl11=$S/php/openssl11
 build_ssl11() (
     mkdir -p "$S/php"
     exec 8>"$S/php/.openssl11.lock"
@@ -58,7 +73,6 @@ build_ssl11() (
     mv -T "$tree" "$ssl11"
 )
 
-private_ssl=0
 openssl_arg=--with-openssl
 cflags="-O2 -fcommon"
 if ((v <= 80)); then
@@ -187,8 +201,36 @@ if ((v < 74)) && [[ -f ext/mbstring/oniguruma/oniguruma.h ]]; then
 fi
 make -j"$J"
 make INSTALL_ROOT="$d/image" install
+mkdir -p "$stage/etc"
+if [[ -f php.ini-production ]]; then
+    cp php.ini-production "$stage/etc/php.ini-production"
+else
+    cp php.ini-recommended "$stage/etc/php.ini-production"
+fi
+elif [[ $v == 74 && $(detect_os_key) != el8 ]]; then
+    private_ssl=1
+fi
 mkdir -p "$stage"/{etc/conf.d,var/run,var/log}
-if [[ -f php.ini-production ]]; then cp php.ini-production "$stage/etc/php.ini"; else cp php.ini-recommended "$stage/etc/php.ini"; fi
+# Validate staged binaries without inheriting a loader workaround from the build.
+# The system libcurl can load libssl.so.3 alongside PHP's libssl.so.1.1.
+env -u LD_LIBRARY_PATH "$stage/bin/php" -n -m
+if ((v != 52)); then
+    env -u LD_LIBRARY_PATH "$stage/sbin/php-fpm" -n -v
+    env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
+        echo PHP_VERSION, " ", OPENSSL_VERSION_TEXT, "\n";
+        if (!extension_loaded("openssl") || !extension_loaded("curl")) exit(1);
+        $handle = curl_init();
+        if (!$handle || !openssl_get_md_methods()) exit(1);
+        $curl = curl_version();
+        echo "libcurl TLS: ", $curl["ssl_version"], "\n";
+        if (PHP_VERSION_ID < 80000) curl_close($handle);
+    '
+    if ((private_ssl)); then
+        verify_ssl11 || die "PHP did not load private OpenSSL"
+    fi
+fi
+stage_done
+cp "$stage/etc/php.ini-production" "$stage/etc/php.ini"
 sock=/tmp/php-cgi-$v.sock
 pid=$prefix/var/run/php-fpm.pid
 cat > "$stage/etc/php-fpm.conf" <<EOF
@@ -211,32 +253,6 @@ pm.start_servers = 2
 pm.min_spare_servers = 1
 pm.max_spare_servers = 4
 EOF
-# Validate staged binaries without inheriting a loader workaround from the build.
-# The system libcurl can load libssl.so.3 alongside PHP's libssl.so.1.1.
-env -u LD_LIBRARY_PATH "$stage/bin/php" -n -m
-if ((v != 52)); then
-    env -u LD_LIBRARY_PATH "$stage/sbin/php-fpm" -n -v
-    env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
-        echo PHP_VERSION, " ", OPENSSL_VERSION_TEXT, "\n";
-        if (!extension_loaded("openssl") || !extension_loaded("curl")) exit(1);
-        $handle = curl_init();
-        if (!$handle || !openssl_get_md_methods()) exit(1);
-        $curl = curl_version();
-        echo "libcurl TLS: ", $curl["ssl_version"], "\n";
-        if (PHP_VERSION_ID < 80000) curl_close($handle);
-    '
-    if ((private_ssl)); then
-        for binary in "$stage/bin/php" "$stage/sbin/php-fpm"; do
-            linked=$(env -u LD_LIBRARY_PATH ldd "$binary")
-            for so in libssl.so.1.1 libcrypto.so.1.1; do
-                [[ $linked == *"$so => $ssl11/lib/$so "* ]] || die "$binary did not load $ssl11/lib/$so"
-            done
-        done
-        env -u LD_LIBRARY_PATH "$stage/bin/php" -n -r '
-            exit(strpos(OPENSSL_VERSION_TEXT, "OpenSSL 1.1.1w ") === 0 ? 0 : 1);
-        '
-    fi
-fi
 # A failed first start must not leave an empty PHP root suppressing recommendations.
 cleanup_php() {
     local rc=$?

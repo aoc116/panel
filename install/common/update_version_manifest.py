@@ -16,7 +16,7 @@ import panel_upgrade as upgrade
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--message', help='覆盖默认更新说明',
-                        default='Nginx/Tengine 补齐 OpenResty Lua 模块（兼容网站监控报表与 WAF），并修复 CentOS 8 编译 PHP 8.4+ 链接报错。')
+                        default='新增 6 大主流系统（CentOS 8/9、Debian 12/13、Ubuntu 22/24）常用环境预编译极速安装支持，未命中自动回退源码编译。')
     args = parser.parse_args()
     dest = ROOT / 'version.json'
     package = ROOT / 'install/src/panel6.zip'

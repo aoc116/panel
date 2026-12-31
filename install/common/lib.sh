@@ -106,12 +106,242 @@ account() {
     id "$1" >/dev/null 2>&1 || useradd -r -g "$1" -M -s /sbin/nologin "$1"
 }
 
+detect_os_key() (
+    [[ $(uname -m) == x86_64 && -r /etc/os-release ]] || return 0
+    . /etc/os-release
+    case "${ID:-}:${VERSION_ID:-}" in
+        centos:*|rhel:*|rocky:*|almalinux:*)
+            case ${VERSION_ID%%.*} in 8|9) echo "el${VERSION_ID%%.*}";; esac ;;
+        debian:12|debian:13) echo "debian$VERSION_ID" ;;
+        ubuntu:22.04|ubuntu:24.04) echo "ubuntu${VERSION_ID%%.*}" ;;
+    esac
+)
+
+# Resolve without downloading a source tarball. CI also checks runtime_fetch's
+# verified engine/version before it can publish a release under these names.
+prebuilt_target() {
+    case "$1:$2" in
+        nginx:1.31|nginx:1.31.11) echo 'nginx 1.31.11' ;;
+        php:74|php:7.4|php:7.4.33) echo 'php 7.4.33' ;;
+        php:83|php:8.3|php:8.3.38) echo 'php 8.3.38' ;;
+        php:84|php:8.4|php:8.4.29) echo 'php 8.4.29' ;;
+        mysql:mariadb_11.4|mysql:mariadb_11.4.14|mariadb:11.4|mariadb:mariadb_11.4) echo 'mariadb 11.4.14' ;;
+        redis:8.12|redis:8.12.2) echo 'redis 8.12.2' ;;
+        *) return 1 ;;
+    esac
+}
+
+runtime_libs() (
+    local engine=$1 os=$2 name alt
+    local -a libs=() missing=()
+    detect
+    if [[ $pm == apt-get ]]; then
+        libs=(zlib1g ca-certificates libssl3)
+        case $engine in
+            nginx) libs+=(libpcre2-8-0) ;;
+            php) libs+=(libxml2 libcurl4 libsqlite3-0 libjpeg62-turbo libpng16-16 libwebp7
+                libfreetype6 libonig5 libzip4 libstdc++6) ;;
+            mariadb) libs+=(perl libaio1 libevent-2.1-7 libncurses6 libtinfo6 libnuma1
+                libtirpc3 libstdc++6 liblz4-1 libzstd1 libreadline8 liburing2 libpcre2-8-0) ;;
+        esac
+        for name in "${libs[@]}"; do
+            if [[ $os == ubuntu* && $name == libjpeg62-turbo ]]; then name=libjpeg-turbo8; fi
+            if [[ $os == debian13 || $os == ubuntu24 ]]; then
+                case $name in
+                    libssl3|libcurl4|libpng16-16|libzip4|libaio1|libevent-2.1-7|libtirpc3|libreadline8) name+=t64 ;;
+                esac
+            fi
+            if [[ $os == debian13 && $name == libzip4t64 ]]; then name=libzip5; fi
+            if ! dpkg-query -W -f='${db:Status-Status}' "$name" 2>/dev/null | grep -qx installed; then missing+=("$name"); fi
+        done
+        if ((${#missing[@]})); then
+            apt_run update || return 1
+            apt_run install --no-install-recommends "${missing[@]}" || {
+                for name in "${missing[@]}"; do
+                    alt=${name%t64}
+                    if [[ $name == libzip5 ]]; then alt=libzip4t64; fi
+                    apt_run install --no-install-recommends "$name" ||
+                        apt_run install --no-install-recommends "$alt" || echo "Unavailable: $name" >&2
+                done
+            }
+        fi
+    else
+        libs=(openssl-libs zlib ca-certificates)
+        case $engine in
+            nginx) libs+=(pcre2) ;;
+            php) libs+=(libxml2 libcurl sqlite-libs libjpeg-turbo libpng libwebp freetype oniguruma libzip libstdc++) ;;
+            mariadb) libs+=(perl-interpreter libaio libevent ncurses-libs numactl-libs libtirpc libstdc++
+                lz4-libs libzstd readline pcre2) ;;
+        esac
+        for name in "${libs[@]}"; do
+            rpm -q "$name" >/dev/null || missing+=("$name")
+        done
+        if ((${#missing[@]})); then
+            "$pm" install -y --setopt=install_weak_deps=False "${missing[@]}" || {
+                for name in "${missing[@]}"; do
+                    "$pm" install -y "$name" || echo "Unavailable: $name" >&2
+                done
+            }
+        fi
+    fi
+)
+
+prebuilt_get() {
+    local tag=prebuilt-2026.12
+    if [[ -n ${PANEL_ASSETS:-} ]]; then
+        cp -- "$PANEL_ASSETS/$tag/$1" "$2"
+    else
+        curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --connect-timeout 10 \
+            --max-time "$3" "https://github.com/aoc116/panel/releases/download/$tag/$1" -o "$2"
+    fi
+}
+
+# Extract regular files first, then relative symlinks confined to their own tree.
+# Never follow archive links while writing. Compatible with Python before 3.12.
+unpack_prebuilt() {
+    "$PY" - "$1" "$2" "${prefix#"$S"/}" "$3" <<'PYARCH'
+import os, posixpath, shutil, sys, tarfile
+from pathlib import Path
+archive, dest, tree, oskey = sys.argv[1:]
+roots = [tree]
+if tree == 'php/74' and oskey != 'el8':
+    roots.append('php/openssl11')
+seen, links = set(), []
+total = 0
+with tarfile.open(archive, 'r|gz') as archive_file:
+    for m in archive_file:
+        name = m.name.rstrip('/')
+        root = next((p for p in roots if name == p or name.startswith(p + '/')), None)
+        total += m.size
+        if (not root or name in seen or set(name.split('/')) & {'', '.', '..'}
+                or len(seen) >= 100000 or total > 6 * 1024**3 or m.size < 0):
+            raise ValueError('invalid prebuilt member: ' + name)
+        seen.add(name)
+        path = Path(dest) / name
+        if m.isdir():
+            path.mkdir(mode=0o755, parents=True, exist_ok=True)
+            os.chmod(str(path), 0o755)
+        elif m.isfile():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with archive_file.extractfile(m) as src, path.open('xb') as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+            os.chmod(str(path), m.mode & 0o755)
+        elif m.issym():
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), m.linkname))
+            if not target.startswith(root + '/') or m.linkname.startswith('/'):
+                raise ValueError('unsafe prebuilt link: ' + name)
+            links.append((path, m.linkname, root))
+        else:
+            raise ValueError('special prebuilt member: ' + name)
+for path, target, root in links:
+    path.symlink_to(target)
+for path, target, root in links:
+    path.resolve().relative_to((Path(dest) / root).resolve())
+PYARCH
+}
+
+install_private_ssl() (
+    local src=$d/image$S/php/openssl11 dest=$S/php/openssl11 ca tmp
+    [[ -s $src/lib/libssl.so.1.1 && -s $src/lib/libcrypto.so.1.1 ]] || return 1
+    mkdir -p "$S/php" || return 1
+    exec 8>"$S/php/.openssl11.lock" || return 1
+    flock -w 300 8 || return 1
+    if [[ -e $dest ]]; then
+        [[ -s $dest/lib/libssl.so.1.1 && -s $dest/lib/libcrypto.so.1.1 ]]
+        return
+    fi
+    tmp=$(mktemp -d "$S/php/.ssl11.XXXXXXXX") || return 1
+    trap 'rm -rf -- "$tmp"' EXIT
+    cp -a "$src" "$tmp/tree" || return 1
+    for ca in /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem; do
+        if [[ -s $ca ]]; then ln -sfT "$ca" "$tmp/tree/ssl/cert.pem" || return 1; break; fi
+    done
+    mv -T "$tmp/tree" "$dest"
+)
+
+probe_runtime() (
+    unset LD_LIBRARY_PATH
+    local out
+    case "$1" in
+        nginx)
+            [[ -s $stage/luajit/lib/lua/5.1/cjson.so && -s $stage/luajit/share/lua/5.1/resty/core.lua &&
+               -s $stage/luajit/share/lua/5.1/resty/lrucache.lua && -s $stage/conf/fastcgi.conf ]] || return 1
+            export LD_LIBRARY_PATH="$stage/luajit/lib"
+            ldd "$stage/sbin/nginx" | grep -F "libluajit-5.1.so.2 => $LD_LIBRARY_PATH/libluajit-5.1.so.2 " || return 1
+            "$stage/sbin/nginx" -v || return 1
+            out=$("$stage/sbin/nginx" -V 2>&1) || return 1
+            [[ $out == *lua-nginx-module* && $out == *ndk* && $out == *"nginx/$2"$'\n'* ]] || return 1
+            return 0 ;;
+        php)
+            [[ -s $stage/etc/php.ini-production ]] || return 1
+            env -u LD_LIBRARY_PATH "$stage/bin/php" -n -m >/dev/null || return 1
+            "$stage/sbin/php-fpm" -n -v || return 1
+            out=$("$stage/bin/php" -n -r 'if (!extension_loaded("openssl") || !curl_init() || !openssl_get_md_methods()) exit(1); echo PHP_VERSION;') || return 1
+            [[ $out == "$2" ]] || return 1
+            return 0 ;;
+        mariadb)
+            "$stage/bin/mysql" --no-defaults --version || return 1
+            [[ -x $stage/scripts/mariadb-install-db || -x $stage/bin/mariadb-install-db ||
+               -x $stage/scripts/mysql_install_db || -x $stage/bin/mysql_install_db ]] || return 1
+            out=$("$stage/bin/mysqld" --no-defaults --version) || return 1
+            [[ $out == *" $2-MariaDB"* ]] || return 1
+            return 0 ;;
+        redis)
+            "$stage/bin/redis-cli" --version || return 1
+            out=$("$stage/bin/redis-server" --version) || return 1 ;;
+        *) return 1 ;;
+    esac
+    [[ $out == *"v=$2 "* ]]
+)
+
+fetch_prebuilt() {
+    local file=prebuilt-$1-$2-$3-x86_64.tar.gz sum
+    prebuilt_get PREBUILT_SHA256SUMS "$d/prebuilt.sums" 40 || return 1
+    sum=$(awk -v f="$file" 'NF==2 && $2==f {print $1}' "$d/prebuilt.sums") || return 1
+    [[ $sum =~ ^[a-f0-9]{64}$ ]] || return 1
+    prebuilt_get "$file" "$d/$file" 900 || return 1
+    printf '%s  %s\n' "$sum" "$d/$file" | sha256sum -c - || return 1
+    runtime_libs "$1" "$3" || return 1
+    unpack_prebuilt "$d/$file" "$d/image$S" "$3" || return 1
+    if [[ $1 == php && $2 == 7.4.33 && $3 != el8 ]]; then
+        install_private_ssl || return 1
+    fi
+    probe_runtime "$1" "$2" || return 1
+    if [[ $1 == php && $2 == 7.4.33 && $3 != el8 ]]; then
+        verify_ssl11 || return 1
+    fi
+}
+
+try_prebuilt() {
+    local os
+    [[ ${PANEL_BUILD_FROM_SOURCE:-0} != 1 && ${PANEL_PREBUILT_STAGE_ONLY:-0} != 1 ]] || return 1
+    os=$(detect_os_key)
+    [[ -n $os ]] || return 1
+    [[ -n $d && $d != / && ! -e $d/image && ! -L $d/image ]] || return 1
+    echo "Checking prebuilt $1 $2 $os"
+    if fetch_prebuilt "$1" "$2" "$os"; then
+        echo "Verified prebuilt $1 $2 $os"
+        return 0
+    fi
+    echo "Prebuilt $1 $2 $os missing or failed validation; falling back to source" >&2
+    rm -rf -- "$d/image" || die "Cannot clean failed prebuilt"
+    return 1
+}
+
+stage_done() {
+    [[ ${PANEL_PREBUILT_STAGE_ONLY:-0} == 1 ]] || return 0
+    probe_runtime "$engine" "$full" || die "Staged $engine $full failed validation"
+    printf '%s %s\n' "$engine" "$full" > "$d/staged"
+    exit 0
+}
+
 # Each build has its own working directory. The kernel releases the task lock on exit.
 prepare() {
     action=${1:?action}
     branch=${2:?branch}
     case "$action" in install|update|uninstall) ;; *) die "invalid action";; esac
     d=${PANEL_WORK:?}
+    if [[ ${PANEL_PREBUILT_STAGE_ONLY:-0} == 1 && $action != install ]]; then die 'stage requires install'; fi
     if [[ $action == uninstall ]]; then
         [[ -d $prefix ]] || die "No installed runtime at $prefix"
         if [[ -n $svc && -x /etc/init.d/$svc ]]; then
@@ -145,13 +375,30 @@ prepare() {
         fi
         exit 0
     fi
+    stage=$d/image$prefix
+    prebuilt=0
+    local selection=
+    if selection=$(prebuilt_target "$pkg" "$branch"); then
+        read -r engine full <<< "$selection"
+        if try_prebuilt "$engine" "$full"; then
+            prebuilt=1
+            account www
+            mkdir -p "$S" /www/{wwwlogs,wwwroot} "$P"/vhost/{nginx,apache}
+            return 0
+        fi
+        deps "$engine" "$branch"
+    elif [[ ${PANEL_PREBUILT_STAGE_ONLY:-0} == 1 ]]; then
+        die "Not a prebuilt target"
+    fi
     meta=$("$PY" "$d/runtime_fetch.py" --out "$d" -- "$pkg" "$branch")
     read -r engine full archive <<< "$meta"
+    if [[ ${PANEL_PREBUILT_STAGE_ONLY:-0} == 1 && "$engine $full" != "$selection" ]]; then
+        die "Catalog version mismatch: expected $selection, got $engine $full"
+    fi
     echo "Verified $archive"
     mkdir "$d/src"
     tar --no-same-owner --no-same-permissions -xf "$d/$archive" -C "$d/src" --strip-components=1
     cd "$d/src"
-    stage=$d/image$prefix
     mkdir -p "$stage"
     detect
 }
@@ -349,4 +596,9 @@ UNIT
     fi
     (cd / && "/etc/init.d/$svc" start 9>&-)
 }
-if [[ ${BASH_SOURCE[0]} == "$0" ]]; then deps "${1:-base}" "${2:-}"; fi
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    # Wrappers call lib.sh before the engine. Defer the toolchain until a miss.
+    if ! prebuilt_target "${1:-base}" "${2:-}" >/dev/null; then
+        deps "${1:-base}" "${2:-}"
+    fi
+fi

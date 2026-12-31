@@ -123,7 +123,7 @@ PYINI
     exit 0
 fi
 
-if [[ $1 != uninstall ]]; then
+if [[ $1 != uninstall ]] && ! prebuilt_target redis "$2" >/dev/null; then
     py=/www/server/panel/pyenv/bin/python
     [[ -x $py ]] || py=python3
     "$py" -m py_compile "$PANEL_WORK/runtime_fetch.py"
@@ -132,10 +132,13 @@ if [[ $1 != uninstall ]]; then
 fi
 pkg=redis svc=redis prefix=$S/redis
 prepare "$@"
+if (( ! prebuilt )); then
 # Redis 8 can dispatch optional module builds from both top-level targets.
 make -C src -j"$J" BUILD_TLS=yes MALLOC=libc BUILD_WITH_MODULES=no SKIP_VEC_SETS=yes
 make -C src PREFIX="$stage" BUILD_TLS=yes MALLOC=libc BUILD_WITH_MODULES=no SKIP_VEC_SETS=yes install
+fi
 [[ -x $stage/bin/redis-server && -x $stage/bin/redis-cli ]] || die "Incomplete Redis installation"
+stage_done
 cat > "$stage/redis.conf" <<EOF
 bind 127.0.0.1
 port 6379

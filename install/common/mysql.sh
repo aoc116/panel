@@ -6,6 +6,7 @@ data=$S/data
 db=$P/data/default.db
 [[ -f $db ]] || die "Missing panel database"
 fresh=1
+if [[ ${PANEL_PREBUILT_STAGE_ONLY:-0} != 1 ]]; then
 if [[ -d $data && -n $(ls -A "$data") ]]; then
     fresh=0
     [[ -d $data/mysql && -s $prefix/version_check.pl ]] || die "Unmanaged data directory, refusing to initialize"
@@ -26,6 +27,8 @@ if ((fresh)) && [[ -e /etc/my.cnf ]] && ! grep -q '^# panel-runtime' /etc/my.cnf
     cp -a /etc/my.cnf "/etc/my.cnf.before-panel.$(date +%s)"
 fi
 account mysql
+fi
+if (( ! prebuilt )); then
 cm=cmake
 if command -v cmake3 >/dev/null; then cm=cmake3; fi
 mkdir build-panel
@@ -41,9 +44,11 @@ fi
 if [[ $engine == mariadb ]]; then flags+=(-DPLUGIN_ROCKSDB=NO -DPLUGIN_COLUMNSTORE=NO -DWITH_EMBEDDED_SERVER=OFF); fi
 "$cm" .. "${flags[@]}"
 compile
+fi
 if [[ ! -x $stage/bin/mysql && -x $stage/bin/mariadb ]]; then ln -s mariadb "$stage/bin/mysql"; fi
 if [[ ! -x $stage/bin/mysqld && -x $stage/bin/mariadbd ]]; then ln -s mariadbd "$stage/bin/mysqld"; fi
 [[ -x $stage/bin/mysqld && -x $stage/bin/mysql ]] || die "Incomplete database build"
+stage_done
 publish
 if ((fresh)); then
     install -d -o mysql -g mysql -m750 "$data"

@@ -1,0 +1,127 @@
+name: Build prebuilt runtimes
+on:
+  workflow_dispatch:
+    inputs:
+      os_filter:
+        description: Target system
+        type: choice
+        default: all
+        options: [all, el8, el9, debian12, debian13, ubuntu22, ubuntu24]
+      runtime_filter:
+        description: Runtime (nginx 1.31, MariaDB 11.4, Redis 8.12)
+        type: choice
+        default: all
+        options: [all, nginx, php74, php83, php84, mariadb, redis]
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - id: select
+        env:
+          OS_FILTER: ${{ inputs.os_filter }}
+          RUNTIME_FILTER: ${{ inputs.runtime_filter }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          images = {'el8':'rockylinux:8', 'el9':'rockylinux:9', 'debian12':'debian:12',
+                    'debian13':'debian:13', 'ubuntu22':'ubuntu:22.04', 'ubuntu24':'ubuntu:24.04'}
+          rows = [dict(os=k, image=image, runtime=rt) for k, image in images.items()
+                  for rt in ('nginx','php74','php83','php84','mariadb','redis')
+                  if os.environ['OS_FILTER'] in ('all', k) and os.environ['RUNTIME_FILTER'] in ('all', rt)]
+          if not rows:
+              raise SystemExit('Invalid build filters')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('matrix=' + json.dumps({'include':rows}), file=f)
+          PY
+
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile in target image
+        env:
+          IMAGE: ${{ matrix.image }}
+          OS_KEY: ${{ matrix.os }}
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          docker run --rm --platform linux/amd64 -v "$PWD:/repo:ro" -w /repo \
+            -v "$RUNNER_TEMP/out:/out" -e PANEL_JOBS=2 "$IMAGE" \
+            bash install/common/build_prebuilt.sh "$OS_KEY" "$RUNTIME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-${{ matrix.os }}-${{ matrix.runtime }}
+          path: ${{ runner.temp }}/out/prebuilt-*.tar.gz
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-prebuilt-2026-12
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuilt-*
+          merge-multiple: true
+          path: dist
+      - name: Merge checksums and publish manifest last
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+          TAG: prebuilt-2026.12
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes "Verified x86_64 runtimes" --latest=false
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name' > assets
+          if grep -Fxq PREBUILT_SHA256SUMS assets; then
+            gh release download "$TAG" -p PREBUILT_SHA256SUMS -O previous
+          elif grep -Eq '^prebuilt-.*\.tar\.gz$' assets; then
+            echo "Existing release has no checksum manifest; refusing partial replacement" >&2
+            exit 1
+          else
+            : > previous
+          fi
+          sha256sum prebuilt-*.tar.gz > current
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          sums = {}
+          for path in ('previous','current'):
+              rows = Path(path).read_text().splitlines()
+              if path == 'current' and len(rows) != len(json.loads(os.environ['MATRIX'])['include']):
+                  raise SystemExit('Missing build artifacts')
+              for row in rows:
+                  if not row.strip():
+                      continue
+                  digest, name = row.split()
+                  if not re.fullmatch('[0-9a-f]{64}', digest) or not re.fullmatch(r'prebuilt-[A-Za-z0-9._-]+-x86_64\.tar\.gz', name):
+                      raise SystemExit('Invalid checksum manifest')
+                  sums[name] = digest
+          Path('PREBUILT_SHA256SUMS').write_text(''.join(f'{sums[k]}  {k}\n' for k in sorted(sums)))
+          PY
+          gh release upload "$TAG" prebuilt-*.tar.gz --clobber
+          gh release upload "$TAG" PREBUILT_SHA256SUMS --clobber

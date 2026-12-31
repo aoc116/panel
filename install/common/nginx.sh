@@ -2,6 +2,17 @@
 source "$PANEL_WORK/lib.sh"
 pkg=nginx svc=nginx prefix=$S/nginx
 prepare "$@"
+check_luajit() {
+    local root=$1 libs
+    shift
+    libs=$(env -u LD_LIBRARY_PATH "$@" ldd "$root/sbin/nginx") || die 'ldd failed'
+    awk -v lib="$root/luajit/lib/libluajit-5.1.so.2" '
+        $1 == "libluajit-5.1.so.2" && $3 == lib { found=1 }
+        END { exit !found }
+    ' <<<"$libs" || die "Unexpected LuaJIT linkage: $libs"
+}
+
+if (( ! prebuilt )); then
 # Keep all Lua artifacts in the same release tree as nginx.
 lua_source() {
     local file=$1 sum=$2 dir=$3 base src=
@@ -39,16 +50,6 @@ mkdir -p "$lua_dir"
 cp -R "$d/core/lib/." "$lua_dir/"
 cp -R "$d/lrucache/lib/." "$lua_dir/"
 
-check_luajit() {
-    local root=$1 libs
-    shift
-    libs=$(env -u LD_LIBRARY_PATH "$@" ldd "$root/sbin/nginx") || die 'ldd failed'
-    awk -v lib="$root/luajit/lib/libluajit-5.1.so.2" '
-        $1 == "libluajit-5.1.so.2" && $3 == lib { found=1 }
-        END { exit !found }
-    ' <<<"$libs" || die "Unexpected LuaJIT linkage: $libs"
-}
-
 LD_LIBRARY_PATH="$LUAJIT_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./configure --prefix="$prefix" --sbin-path="$prefix/sbin/nginx" --conf-path="$prefix/conf/nginx.conf" \
     --pid-path="$prefix/logs/nginx.pid" --with-http_ssl_module --with-http_v2_module \
     --with-http_realip_module --with-http_gzip_static_module --with-http_stub_status_module \
@@ -56,7 +57,9 @@ LD_LIBRARY_PATH="$LUAJIT_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./configure -
     --with-ld-opt="-L$LUAJIT_LIB -Wl,-rpath,$prefix/luajit/lib" \
     --add-module="$d/ndk" --add-module="$d/lua-nginx-module"
 compile
+fi
 check_luajit "$stage" "LD_LIBRARY_PATH=$LUAJIT_LIB"
+stage_done
 cat > "$stage/conf/nginx.conf" <<CONF
 user www www;
 worker_processes auto;
