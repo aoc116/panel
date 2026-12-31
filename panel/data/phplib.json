@@ -9,7 +9,7 @@
 {"name": "xcache", "versions": ["52", "53", "54", "55", "56"], "type": "Buffer", "msg": "Supporting script cache and variable cache!", "shell": "xcache.sh", "check": "xcache.so"},
 {"name": "memcache", "versions": ["52", "53", "54", "55", "56", "70", "71"], "type": "Buffer", "msg": "Strong content buffer, do not support cluster", "shell": "memcache.sh", "check": "memcache.so"},
 {"name": "memcached", "versions": ["53", "54", "55", "56", "70", "71", "83", "84", "85", "86"], "type": "Buffer", "msg": "Strong content buffer, support cluster", "shell": "memcached.sh", "check": "memcached.so"},
-{"name": "redis", "versions": ["53", "54", "55", "56", "70", "71", "83", "84", "85", "86"], "type": "Buffer", "msg": "Strong content buffer, support cluster", "shell": "redis.sh", "check": "redis.so"},
+{"name": "redis", "versions": ["53", "54", "55", "56", "70", "71", "72", "73", "74", "80", "81", "82", "83", "84", "85", "86"], "type": "Buffer", "msg": "Strong content buffer, support cluster", "shell": "redis.sh", "check": "redis.so"},
 {"name": "apc", "versions": ["53", "54"], "type": "Buffer", "msg": "Script Buffer", "shell": "apc.sh", "check": "apc.so"},
 {"name": "imagemagick", "versions": ["54", "55", "56", "70", "71", "83", "84", "85", "86"], "type": "General Extension", "msg": "This library of image is stronger than GD", "shell": "imagemagick.sh", "check": "imagick.so"},
 {"name": "xdebug", "versions": ["53", "54", "55", "56", "70", "71", "83", "84", "85", "86"], "type": "Debugger", "msg": "For Developer uses for debugging", "shell": "xdebug.sh", "check": "xdebug.so"},

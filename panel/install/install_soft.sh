@@ -15,7 +15,7 @@ case "$name" in
     pureftpd) sha=3e7e0201f346a27035337a406c5ed2ec5f72c6223d0509bfb35c6f78a0ccf118 ;;
     pure-ftpd) sha=8e590232282ee58f0a6538df6d067946b6504bc538afbd66a4d67ada6746c28d ;;
     phpmyadmin) sha=e2a19666799f3a2241ae5608da0e579c1e31f944e43db6fbef796c48fb2f92b2 ;;
-    redis) sha=b712360f22652cc2e5a74054357af2f739a71d793f3c32d2e5da7c87dcf5328e ;;
+    redis) sha=143f2ed7540e91dcef7d6576e9b479087802bdc08855cabd2d231c6dd02dcc41 ;;
     memcached) sha=0cdba3b52f421dae58111e58c53c76d4f4fb0a238fd86fff95d097348f213040 ;;
     *) echo "Unsupported runtime: $name" >&2; exit 2 ;;
 esac
