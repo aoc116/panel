@@ -3,24 +3,54 @@ var soft = {
     is_setup: false,
     is_setup_name: "",
     refresh_data: [],
+    current_type: null,
+    dep_type: null,
+    request_id: 0,
+    read_type: function (key, value) {
+      if (!/^(?:-1|\d+)$/.test(value)) {
+        try { value = sessionStorage.getItem(key); } catch (e) {}
+      }
+      if (!/^(?:-1|\d+)$/.test(value)) {
+        try { value = bt.get_cookie(key); } catch (e) {}
+      }
+      return /^(?:-1|\d+)$/.test(value) ? String(value) : '0';
+    },
+    save_type: function (key, value) {
+      var id = String(value);
+      if (key === 'softType') soft.current_type = id;
+      else soft.dep_type = id;
+      try { sessionStorage.setItem(key, id); } catch (e) {}
+      try { bt.set_cookie(key, id); } catch (e) {}
+    },
+    bind_tabs: function () {
+      $('.softtype span').click(function () {
+        var id = $(this).attr('typeid');
+        soft.get_list(0, id);
+      });
+    },
+    refresh_current: function () {
+      if (soft.current_type !== '11') soft.get_list(soft.last_page + 'not_load');
+    },
     get_list: function (page, type, search) {
       if (page == undefined || page == 'null' || page == 'undefined') page = 0;
-      if (type == undefined || type == 'null' || type == 'undefined') type = 0;
+      var activeType = soft.read_type('softType',
+        type == null || type === 'undefined' || type === 'null' || (type == 0 && arguments.length >= 3)
+          ? soft.current_type : type);
+      soft.save_type('softType', activeType);
+      type = activeType;
       if (!search) search = $("#SearchValue").val();
       if (search == undefined || search == 'null' || search == 'undefined' || search == '') search = undefined;
       var _this = this, commonly_software = $('#commonly_software');
-      var istype = getCookie('softType');
-      if (istype == 'undefined' || istype == 'null' || !istype) {
-        istype = 0;
-      }
-      if (type == 0) type = bt.get_cookie('softType');
       if (page == 0) page = bt.get_cookie('p' + type);
       if (type == '11') {
         soft.get_dep_list(1);
         commonly_software.hide();
         return;
       }
+      var requestId = ++soft.request_id;
       bt.soft.get_soft_list(page, type, search, function (rdata) {
+        if (requestId !== soft.request_id) return;
+        commonly_software.show();
         soft.set_soft_tips(rdata, type);
         var tBody = '';
         rdata.type.unshift({icon: 'icon', id: 0, ps: '全部', sort: 1, title: '全部'}, {
@@ -32,26 +62,14 @@ var soft = {
         })
         for (var i = 0; i < rdata.type.length; i++) {
           var c = '';
-          if (istype == rdata.type[i].id) {
+          if (activeType == rdata.type[i].id) {
             c = 'class="on"';
           }
           tBody += '<span typeid="' + rdata.type[i].id + '" ' + c + '>' + rdata.type[i].title + '</span>';
         }
         if (page) bt.set_cookie('p' + type, page);
         $(".softtype").html(tBody);
-        $(".menu-sub span").click(function () {
-          var _type = $(this).attr('typeid');
-          bt.set_cookie('softType', _type);
-          $(this).addClass("on").siblings().removeClass("on");
-          console.log(commonly_software)
-          if (_type !== '11') {
-            soft.get_list(0, _type);
-            commonly_software.show();
-          } else {
-            soft.get_dep_list(0);
-            commonly_software.hide();
-          }
-        })
+        soft.bind_tabs();
         var data = rdata.list.data;
         $('#softPage').html(rdata.list.page);
         if (data.length > 0) {
@@ -81,12 +99,13 @@ var soft = {
               _this.refresh_table(page, type, search, rdata);
               soft.refresh_data = data;
              
+              soft.last_page = (page || '1').toString().split('not_load')[0];
               bt.set_cookie('load_page', (page+'').split('not_load')[0])
               bt.set_cookie('load_type', type)
               bt.set_cookie('load_search', search)
               if (soft.is_install&& soft.is_setup==false) {
                   setTimeout(function () {
-                      soft.get_list(bt.get_cookie('load_page') + 'not_load', bt.get_cookie('load_type'), bt.get_cookie('load_search'));
+                      soft.refresh_current();
                   }, 3000);
                   soft.is_install = false;
               }
@@ -107,7 +126,7 @@ var soft = {
                   }else{
                       soft.is_install=true;
                       setTimeout(function () {
-                          soft.get_list(bt.get_cookie('load_page') + 'not_load', bt.get_cookie('load_type'), bt.get_cookie('load_search'));
+                          soft.refresh_current();
                       }, 3000);
                   }
               });
@@ -611,11 +630,10 @@ var soft = {
           if (search != '') {
               pdata['search'] = search
           }
-          var type = '';
-          var istype = getCookie('depType');
-          if (istype == 'undefined' || istype == 'null' || !istype) {
-              istype = '0';
-          }
+          var requestId = ++soft.request_id;
+          soft.save_type('softType', '11');
+          var istype = soft.read_type('depType', soft.dep_type);
+          soft.save_type('depType', istype);
           pdata['type'] = istype;
   
           var force = bt.get_cookie('force');
@@ -624,7 +642,8 @@ var soft = {
           }
           bt.set_cookie('force',0);
           $.post('/deployment?action=GetList', pdata, function (rdata) {
-              layer.close(loadT)
+              layer.close(loadT);
+              if (requestId !== soft.request_id) return;
               var tBody = '';
               soft.set_soft_tips('#updata_pro_info',11);
               rdata.type.unshift({ icon: 'icon', id: 0, ps: '全部', sort: 1, title: '全部' },{ icon: 'icon', id: -1, ps: '已安装', sort: 1, title: '已安装' });
@@ -636,35 +655,25 @@ var soft = {
                   tBody += '<span typeid="' + rdata.type[i].id + '" ' + c + '>' + rdata.type[i].title + '</span>';
               }
               $(".softtype").html(tBody);
-              $(".menu-sub span").click(function () {
-                  var _type = $(this).attr('typeid');
-                  bt.set_cookie('softType', _type);
-                  $(this).addClass("on").siblings().removeClass("on");
-                  if (_type !== '11') {
-                      soft.get_list(0, _type);
-                  } else {
-                      soft.get_dep_list(1);
+              soft.bind_tabs();
+              $(".onekey-type").remove();
+              var tbody = '<div class="onekey-menu-sub onekey-type" style="margin-bottom:15px">';
+              rdata.dep_type.unshift({ tid: 0, title: '全部' })
+              rdata.dep_type.push({ tid: 100, title: '其它' })
+              for (var i = 0; i < rdata.dep_type.length; i++) {
+                  var c = '';
+                  if (istype == rdata.dep_type[i].tid) {
+                      c = 'class="on"';
                   }
-              });
-              if ($(".onekey-type").attr("class") === undefined) {
-                  tbody = '<div class="onekey-menu-sub onekey-type" style="margin-bottom:15px">';
-                  rdata.dep_type.unshift({ tid: 0, title: '全部' })
-                  rdata.dep_type.push({ tid: 100, title: '其它' })
-                  for (var i = 0; i < rdata.dep_type.length; i++) {
-                      var c = '';
-                      if (istype == rdata.dep_type[i].tid) {
-                          c = 'class="on"';
-                      }
-                      tbody += '<span typeid="' + rdata.dep_type[i].tid + '" ' + c + '>' + rdata.dep_type[i].title + '</span>';
-                  }
-                  tbody += "</div>";
-                  $("#updata_pro_info").after(tbody);
-                  $(".onekey-menu-sub span").click(function () {
-                      setCookie('depType', $(this).attr('typeid'));
-                      $(this).addClass("on").siblings().removeClass("on");
-                      soft.get_dep_list(1);
-                  });
+                  tbody += '<span typeid="' + rdata.dep_type[i].tid + '" ' + c + '>' + rdata.dep_type[i].title + '</span>';
               }
+              tbody += "</div>";
+              $("#updata_pro_info").after(tbody);
+              $(".onekey-menu-sub span").click(function () {
+                  soft.save_type('depType', $(this).attr('typeid'));
+                  $(this).addClass("on").siblings().removeClass("on");
+                  soft.get_dep_list(1);
+              });
               var zbody = '<thead>\
                               <tr>\
                                   <th>名称</th>\
@@ -832,7 +841,7 @@ var soft = {
                   layer.close(loadT);
                   if (data.status) {
                       layer.closeAll();
-                      setCookie('depType',100)
+                      soft.save_type('depType',100)
                       soft.get_dep_list();
                       setTimeout(function () { layer.msg('导入成功!'); },1000)
                   }

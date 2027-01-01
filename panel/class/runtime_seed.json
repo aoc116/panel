@@ -468,6 +468,44 @@
           "update_msg": ""
         }
       ]
+    },
+    {
+      "id": 75,
+      "os": "Linux",
+      "pid": 0,
+      "type": 5,
+      "sort": 121,
+      "price": 0,
+      "name": "pgsql_manager",
+      "title": "PostgreSQL管理器",
+      "panel_pro": 1,
+      "panel_ltd": 1,
+      "panel_free": 1,
+      "panel_test": 1,
+      "ps": "用于安装并管理 PostgreSQL 数据库",
+      "version": "0",
+      "s_version": "0",
+      "manager_version": "1",
+      "c_manager_version": "1",
+      "dependnet": "",
+      "mutex": "",
+      "install_checks": "/www/server/panel/plugin/pgsql_manager",
+      "uninsatll_checks": "/www/server/panel/plugin/pgsql_manager",
+      "compile_args": 0,
+      "version_coexist": 0,
+      "count": 0,
+      "endtime": 999999999999,
+      "versions": [
+        {
+          "m_version": "1",
+          "version": "6",
+          "dependnet": "",
+          "mem_limit": 32,
+          "cpu_limit": 1,
+          "os_limit": 0,
+          "update_msg": ""
+        }
+      ]
     }
   ],
   "pro": -1,

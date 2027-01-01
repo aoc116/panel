@@ -1,9 +1,9 @@
 {
-  "version": "7.7.7",
-  "uptime": 1798791368,
-  "updateMsg": "将网站监控报表（total 6.9）归类为免费软件集成至「运行环境」，支持面板后台零 bt.cn 依赖一键安装与卸载，内置 LuaJIT lsqlite3 编译及兼容修复。",
+  "version": "7.7.8",
+  "uptime": 1798797372,
+  "updateMsg": "修复软件商店分类标签点击后高亮跳回「全部」的问题，并将 PostgreSQL 管理器（pgsql_manager 1.6）归类为免费软件集成至「运行环境」，支持面板后台零 bt.cn 依赖安装与卸载。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "b6a2a187327d14df740cfe459fd26c3753a78fb8fedca4e4df1cb37c525600e4",
+  "sha256": "a80613b145a73713a90948ed88cbb12175fc2df99f56f023e16a185e065a61da",
   "is_beta": 0,
   "force": false
 }
