@@ -556,7 +556,7 @@ rollback() {
     trap - EXIT
     set +e
     if [[ $rc != 0 && $switched == 1 ]]; then
-        /etc/init.d/bt stop </dev/null 8>&- 9>&-
+        /etc/init.d/bt stop </dev/null 8>&- 9>&- || echo "警告：回滚时停止面板返回非零状态" >&2
         if [[ -d $root ]]; then mv "$root" "$stage/failed-panel"; fi
         if [[ -d $stage/previous ]]; then mv "$stage/previous" "$root"; fi
         for f in /etc/init.d/bt /usr/bin/bt /usr/bin/btpython /usr/bin/btpip /etc/systemd/system/btpanel.service; do
@@ -568,11 +568,14 @@ rollback() {
             fi
         done
         if [[ -d /run/systemd/system ]]; then systemctl daemon-reload; fi
-        if [[ $existing == 1 && -x /etc/init.d/bt ]]; then /etc/init.d/bt start </dev/null 8>&- 9>&-; fi
+        if [[ $existing == 1 && -x /etc/init.d/bt ]]; then
+            /etc/init.d/bt start </dev/null 8>&- 9>&- || echo "警告：回滚后请检查旧面板是否已启动" >&2
+        fi
         echo "安装未完成，请核查回滚状态，保留现场 $stage" >&2
     elif [[ $rc != 0 && $switched == 0 ]]; then
-        if [[ -n $runtime ]]; then rm -rf -- "$runtime"; fi
-        rm -rf -- "$stage"
+        echo "安装在切换前中止（退出码 $rc），清理临时目录" >&2
+        if [[ -n $runtime ]]; then rm -rf -- "$runtime" || echo "警告：无法清理 $runtime" >&2; fi
+        rm -rf -- "$stage" || echo "警告：无法清理 $stage" >&2
     fi
     exit "$rc"
 }
@@ -591,8 +594,25 @@ deploy() {
         fi
         exec 8>"$root/.open-panel.lock"
         flock -n 8 || die '已有面板升级任务'
-        /etc/init.d/bt stop </dev/null 8>&- 9>&-
-        mv "$root" "$stage/previous" || { /etc/init.d/bt start </dev/null 8>&- 9>&-; die "无法备份旧面板"; }
+        if ! /etc/init.d/bt stop </dev/null 8>&- 9>&-; then
+            echo "警告：旧版 /etc/init.d/bt stop 返回非零状态，等待进程退出后继续升级" >&2
+            local i pattern="(^|[[:space:]])$root/BT-(Panel|Task)([[:space:]]|$)"
+            if command -v pgrep >/dev/null; then
+                for i in {1..10}; do
+                    pgrep -f -- "$pattern" >/dev/null || break
+                    sleep 1
+                done
+                if pgrep -f -- "$pattern" >/dev/null; then
+                    die "旧面板进程仍在运行，请确认停服后重试"
+                fi
+            else
+                sleep 3
+            fi
+        fi
+        mv "$root" "$stage/previous" || {
+            /etc/init.d/bt start </dev/null 8>&- 9>&- || true
+            die "无法备份旧面板"
+        }
     fi
     switched=1
     if [[ $existing == 1 ]]; then
