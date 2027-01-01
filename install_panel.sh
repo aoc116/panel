@@ -327,6 +327,12 @@ prepare_env() {
     fi
     "$py" -m pip check
     "$py" - <<'PY'
+import pkg_resources
+pkg_resources.require('gevent')
+from gevent import monkey
+monkey.patch_all()
+PY
+    "$py" - <<'PY'
 import ssl, sqlite3, ctypes, certifi, requests, pycurl, OpenSSL, cryptography
 import pkg_resources, gevent.events
 import gevent, geventwebsocket, flask, flask_session, flask_compress, cachelib

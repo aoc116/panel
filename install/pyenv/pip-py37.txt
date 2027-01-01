@@ -1,6 +1,8 @@
 -r pip-common.txt
 # Python 3.7-3.9
 setuptools<69
+zope.interface>=5.4,<8
+zope.event>=4.5.1,<5.1
 Flask==2.2.5
 Werkzeug==2.2.3
 Flask-Session==0.5.0
