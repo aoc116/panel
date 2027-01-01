@@ -358,22 +358,31 @@ from pathlib import Path
 import stat, sys, zipfile
 base = Path(sys.argv[1])
 with zipfile.ZipFile(str(base / 'panel.zip')) as archive:
+    members = archive.infolist()
+    wrapped = any(m.orig_filename == 'panel/class/common.py' for m in members)
+    if not wrapped and not any(m.orig_filename == 'class/common.py' for m in members):
+        sys.exit('Missing class/common.py in panel archive')
     seen = set()
-    for member in archive.infolist():
+    selected = []
+    for member in members:
         path = member.orig_filename
-        if any(bit in ("", ".", "..") for bit in path.rstrip("/").split("/")):
-            sys.exit("Unnormalized ZIP path: " + repr(path))
-        if (not path.startswith('panel/') or '\\' in path or '\x00' in path
-                or '..' in path.split('/') or path in seen
-                or stat.S_IFMT(member.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR)):
+        directory = path.endswith('/')
+        name = path[:-1] if directory else path
+        if (path.startswith('panel/') != wrapped or '\\' in path or '\x00' in path or ':' in path
+                or any(bit in ('', '.', '..') for bit in name.split('/')) or name in seen
+                or stat.S_IFMT(member.external_attr >> 16) not in (0, stat.S_IFDIR if directory else stat.S_IFREG)):
             sys.exit('Invalid archive entry: ' + repr(path))
-        seen.add(path)
-        if path in ('panel/data/default.db', 'panel/data/system.db') or path.startswith(
-                ('panel/data/default.db-', 'panel/data/system.db-')):
+        seen.add(name)
+        rel = name[6:] if wrapped else name
+        if rel in ('data/default.db', 'data/system.db', 'pyenv') or rel.startswith(
+                ('data/default.db-', 'data/system.db-', 'pyenv/')):
             continue
-        if path == 'panel/pyenv' or path.startswith('panel/pyenv/'):
-            continue
-        archive.extract(member, str(base))
+        selected.append(member)
+    dest = base if wrapped else base / 'panel'
+    if not wrapped:
+        dest.mkdir()
+    for member in selected:
+        archive.extract(member, str(dest))
 PY
     local dest=$stage/panel f overlay=${PANEL_OVERLAY:-}
     if [[ -z $overlay && -n $base && ${base##*/} == outer ]]; then overlay=$base/../panel; fi
