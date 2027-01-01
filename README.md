@@ -11,16 +11,16 @@ set -o pipefail
 curl -fsSL https://raw.githubusercontent.com/aoc116/panel/main/install_panel.sh | bash -s -- --plan
 ```
 
-安装或重装（`-y` 表示无需交互确认；已有面板会短暂停服，请先备份）：
+安装或重装（已有面板会短暂停服，请先备份）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aoc116/panel/main/install_panel.sh | bash
 ```
 
-无人值守安装：
+在线升级（保留网站、数据库、SSL 证书与面板配置，升级期间短暂停服，失败自动回滚）：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/aoc116/panel/main/install_panel.sh | bash -s -- -y
+curl -fsSL https://raw.githubusercontent.com/aoc116/panel/main/upgrade_panel.sh | bash
 ```
 
 建议先下载并核对安装脚本再执行。可用 `PANEL_SHA256=<panel6.zip 的 SHA256>` 校验安装包。
@@ -43,6 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/aoc116/panel/main/install_panel.sh 
 | 路径 | 说明 |
 |---|---|
 | `install_panel.sh` | 统一安装脚本 |
+| `upgrade_panel.sh` | 一键在线升级脚本（调用内置 `panel_upgrade.py --online`） |
 | `install/` | 安装所需公共脚本、依赖清单、启动脚本和 `install/src/panel6.zip`（全新安装使用的完整面板） |
 | `panel/` | 修复后的面板源码，便于浏览和审计 |
 | `plugin.json` | 软件商店运行环境版本列表（PHP、MySQL/MariaDB、Nginx/Tengine 的最新上游版本） |
