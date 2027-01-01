@@ -1,9 +1,9 @@
 {
-  "version": "7.7.9",
-  "uptime": 1798798929,
-  "updateMsg": "新增 Go 1.26.12、Node.js 版本管理器（预装 Node.js 22.24.0 LTS）和 Supervisor 管理器 2.2，均归类为免费软件放入「运行环境」，零 bt.cn 依赖支持后台一键安装与卸载。",
+  "version": "7.7.10",
+  "uptime": 1798799572,
+  "updateMsg": "补齐软件商店 Go 1.26.12 运行环境图标（ico-golang.png）。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "90f9bedcd09205a86caf84019f6350bde4fd84d296fe27c7fc06806b15597558",
+  "sha256": "6169b0344de563f0bc6f44785586a33a0db24b156e7afc985aaced270b118c73",
   "is_beta": 0,
   "force": false
 }
