@@ -328,6 +328,7 @@ prepare_env() {
     "$py" -m pip check
     "$py" - <<'PY'
 import ssl, sqlite3, ctypes, certifi, requests, pycurl, OpenSSL, cryptography
+import pkg_resources, gevent.events
 import gevent, geventwebsocket, flask, flask_session, flask_compress, cachelib
 import flask_sqlalchemy, sqlalchemy, jinja2, werkzeug, psutil, pyinotify, pyotp
 print(ssl.OPENSSL_VERSION, pycurl.version)
