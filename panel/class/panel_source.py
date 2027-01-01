@@ -131,7 +131,7 @@ def recommended(local):
         if name not in known:
             other.append(row)
             continue
-        if row.get('type') != 5 or name in ('redis', 'memcached', 'total', 'pgsql_manager'):
+        if row.get('type') != 5 or name in ('redis', 'memcached', 'total', 'pgsql_manager', 'golang', 'nodejs', 'supervisor'):
             continue
         current = {v.get('m_version'): v for v in (row.get('versions') or [])
                    if isinstance(v, dict) and isinstance(v.get('m_version'), str)}

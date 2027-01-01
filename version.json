@@ -1,9 +1,9 @@
 {
-  "version": "7.7.8",
-  "uptime": 1798797372,
-  "updateMsg": "修复软件商店分类标签点击后高亮跳回「全部」的问题，并将 PostgreSQL 管理器（pgsql_manager 1.6）归类为免费软件集成至「运行环境」，支持面板后台零 bt.cn 依赖安装与卸载。",
+  "version": "7.7.9",
+  "uptime": 1798798929,
+  "updateMsg": "新增 Go 1.26.12、Node.js 版本管理器（预装 Node.js 22.24.0 LTS）和 Supervisor 管理器 2.2，均归类为免费软件放入「运行环境」，零 bt.cn 依赖支持后台一键安装与卸载。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "a80613b145a73713a90948ed88cbb12175fc2df99f56f023e16a185e065a61da",
+  "sha256": "90f9bedcd09205a86caf84019f6350bde4fd84d296fe27c7fc06806b15597558",
   "is_beta": 0,
   "force": false
 }

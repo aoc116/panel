@@ -16,6 +16,9 @@ case "$name" in
     pure-ftpd) sha=1ab3ef048a8d4927e32b5785617f6bfe498dfe61baf48fb5cafb3193b8c900ca ;;
     phpmyadmin) sha=4915c0b1368fe58a432c053ebeda735b0d3d5bde72b6eef0af6c21d632a61bce ;;
     redis) sha=8d8371e85a74aae1d263802055e3a0ec16de95326121782c7aed6e835ee69e6b ;;
+    golang) sha=49f60f5db8990494d02cf4d18cd10e64e644e1dcd8d5d21663c35d103ba937d9 ;;
+    nodejs) sha=e1c9f6e9e0ec278a180bfe2e0066dc302d5aeb947bdad2b9370b91a8e4b39e79 ;;
+    supervisor) sha=d42aaaf9124af494453cc39e23e99c3ff8e83f9fbbb87f115f400fdf074fa738 ;;
     pgsql_manager) sha=55dde882f9985adf77f6a058cf6c6e677c28831c0fa57d7724ac83a59254a6aa ;;
     total) sha=232d27dc7b848e0906cb2a58f6729a7edd654fa76a6048b509087070ad935c89 ;;
     memcached) sha=24f144973a18517a955be71405fb77dd7d88e3e7b361fe2a3e1e53eaf5044b38 ;;

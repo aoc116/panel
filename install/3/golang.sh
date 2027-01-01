@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+export PANEL_WORK
+PANEL_WORK=$(mktemp -d /var/tmp/panel-runtime.XXXXXXXX)
+trap 'rm -rf -- "$PANEL_WORK"' EXIT
+fetch() {
+    local path=$1 out=$2 checksum=$3
+    if [[ -n ${PANEL_ASSETS:-} ]]; then
+        cp -- "$PANEL_ASSETS/$path" "$out"
+    else
+        local base=${PANEL_MIRROR:-https://raw.githubusercontent.com/aoc116/panel/main}
+        [[ $base == https://* ]] || exit 2
+        curl --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 -fsSL --retry 2 "${base%/}/$path" -o "$out"
+    fi
+    [[ -s $out ]] || { echo "Empty $path" >&2; exit 1; }
+    printf '%s  %s\n' "$checksum" "$out" | sha256sum -c -
+    if [[ $path == *.sh ]]; then bash -n "$out"; fi
+}
+[[ $# == 2 && $1 =~ ^(install|update|uninstall)$ && $2 =~ ^(mariadb_|-Tengine)?[0-9]{1,4}(\.[0-9]{1,5}){0,3}$ ]] || exit 2
+mkdir -p /www/server
+exec 9>/www/server/.runtime.lock
+flock -w 180 9 || { echo "Another runtime task is busy" >&2; exit 1; }
+fetch install/common/lib.sh "$PANEL_WORK/lib.sh" 17b31887699c0d586bfbf6fd967fbcf3688b3d2a30a0ea09b123eccfda515541
+fetch install/common/golang.sh "$PANEL_WORK/golang.sh" 1aa8202e36e69c3544d15fc281232481efb21654330d7e530bce6de0d19138d1
+bash "$PANEL_WORK/golang.sh" "$@"
