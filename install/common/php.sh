@@ -185,7 +185,7 @@ if (( v < 70 )); then args+=(--with-mysql=mysqlnd); fi
 if (( v == 52 )); then
     args=(--prefix="$prefix" --with-config-file-path="$prefix/etc" --enable-fastcgi --enable-mbstring --with-zlib --disable-libxml --disable-dom --disable-simplexml --disable-xml --disable-xmlreader --disable-xmlwriter --without-pear)
 fi
-if (( v >= 84 )); then
+if (( v >= 83 )); then
     # The attribute probe compiles but does not test IFUNC pointer equality
     # when linking a non-PIE CLI/FPM. Use Zend's portable dispatch instead.
     ax_cv_have_func_attribute_ifunc=no CFLAGS="$cflags" ./configure "${args[@]}"

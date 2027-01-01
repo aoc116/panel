@@ -58,7 +58,7 @@ LD_LIBRARY_PATH="$LUAJIT_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ./configure -
     --add-module="$d/ndk" --add-module="$d/lua-nginx-module"
 compile
 fi
-check_luajit "$stage" "LD_LIBRARY_PATH=$LUAJIT_LIB"
+check_luajit "$stage" "LD_LIBRARY_PATH=$stage/luajit/lib"
 stage_done
 cat > "$stage/conf/nginx.conf" <<CONF
 user www www;

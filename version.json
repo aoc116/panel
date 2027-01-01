@@ -1,9 +1,9 @@
 {
-  "version": "7.7.4",
-  "uptime": 1798748134,
-  "updateMsg": "新增 6 大主流系统（CentOS 8/9、Debian 12/13、Ubuntu 22/24）常用环境预编译极速安装支持，未命中自动回退源码编译。",
+  "version": "7.7.5",
+  "uptime": 1798781264,
+  "updateMsg": "修复预编译安装 Nginx 时 LUAJIT_LIB 未定义报错、修复 CentOS 8 编译 PHP 8.3 IFUNC 链接错误、补齐 public.get_glibc_version() 兼容插件。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "99a2bd253a0b524a3967a4f7d7422e49f59f0807fe7a7fe4efbc15e7357878dd",
+  "sha256": "40149df7d840990e26466e862a0aee1c5d85b618cbca8a9405e59fb22f99afcd",
   "is_beta": 0,
   "force": false
 }

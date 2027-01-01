@@ -3497,3 +3497,26 @@ def to_date(times = None):
         return time.mktime(ts)
     except:
         return 0
+
+
+def get_glibc_version():
+    """Return the running glibc major.minor version, or an empty string."""
+    try:
+        match = re.match(r'^glibc\s+(\d+\.\d+)', os.confstr('CS_GNU_LIBC_VERSION') or '')
+        if match:
+            return match.group(1)
+    except (AttributeError, OSError, ValueError, NotImplementedError):
+        pass
+
+    try:
+        import subprocess
+        output = subprocess.check_output(['ldd', '--version'], stderr=subprocess.DEVNULL,
+                                         timeout=3, env={'PATH': '/usr/bin:/bin', 'LC_ALL': 'C'})
+        first = output.partition(b'\n')[0]
+        if b'glibc' in first.lower() or b'gnu libc' in first.lower():
+            match = re.search(rb'(\d+\.\d+)(?:\.\d+)*\s*$', first)
+            if match:
+                return match.group(1).decode('ascii')
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ''

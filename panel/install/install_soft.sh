@@ -4,14 +4,14 @@ set -Eeuo pipefail
 name=${3,,}
 [[ $4 =~ ^(mariadb_|-Tengine)?[0-9]{1,4}(\.[0-9]{1,5}){0,3}$ ]] || exit 2
 case "$name" in
-    nginx) sha=094c21cd5f3fdb9e31d43734cd6302259d6ef82a6e049598123c84c01c1f97ac ;;
+    nginx) sha=d4e2a3ed61e8346368c697f9ae1787cef85d4a8524c553e1d3bdba03b34d5699 ;;
     apache) sha=1f294d6315785abe04327a7fbe7f89aa1d4500911fde34cc3cc281a22d1190c0 ;;
     httpd) sha=50dd2c98dd03247e54e4df69bbe68ff6f1fdc6a57793ba53d342135142f988d6 ;;
     mysql) sha=afa60757d8e46e87fc5b89067f1eb7f63e32af559523d669667213cda26eb9a2 ;;
     mariadb) sha=814b3992f82f31be534355ab94a999a25debfd3b33e787bdca2c6e958b29a54e ;;
     mbstring) sha=f2aa8a9a848dd62ba8f08b109748726e381973199478af525862ce793606388c ;;
     gd) sha=e5e7a6c37e5eba556acdab51cc2f97d9d90f8243a4f5cdb62eb31caebd9a4592 ;;
-    php) sha=0091bd490e0d5782ad00f85edaa924eeb1a2a17b963102693b062abbe3503f6c ;;
+    php) sha=f001dde8d46f74208a2aaa65285f15ce1d6c8bd4854496d9a88a34819f8f9e6c ;;
     pureftpd) sha=252cf965f2d236bff72a663c76c9f9056b43ae3dae4a40366bdc972827691dc9 ;;
     pure-ftpd) sha=1ab3ef048a8d4927e32b5785617f6bfe498dfe61baf48fb5cafb3193b8c900ca ;;
     phpmyadmin) sha=4915c0b1368fe58a432c053ebeda735b0d3d5bde72b6eef0af6c21d632a61bce ;;

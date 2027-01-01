@@ -22,7 +22,7 @@ exec 9>/www/server/.runtime.lock
 flock -w 180 9 || { echo "Another runtime task is busy" >&2; exit 1; }
 fetch install/common/lib.sh "$PANEL_WORK/lib.sh" 17b31887699c0d586bfbf6fd967fbcf3688b3d2a30a0ea09b123eccfda515541
 fetch install/common/runtime_fetch.py "$PANEL_WORK/runtime_fetch.py" 3d29d668b2615cd0171071ab0dce307114daac544a54c914594158ac20fd3d3e
-fetch install/common/php.sh "$PANEL_WORK/php.sh" 8f1f46acb9450f771810283ad85a55fb5fbb8261a5b5ad856dfb6ecc1685f139
+fetch install/common/php.sh "$PANEL_WORK/php.sh" 2d235ce2109c71de6c07ec997100351f5a03cee652013bd45ff8282018106f1b
 if [[ $1 != uninstall ]]; then
     py=/www/server/panel/pyenv/bin/python
     [[ -x $py ]] || py=python3
