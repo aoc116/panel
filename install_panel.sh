@@ -556,7 +556,7 @@ rollback() {
     trap - EXIT
     set +e
     if [[ $rc != 0 && $switched == 1 ]]; then
-        /etc/init.d/bt stop 9>&-
+        /etc/init.d/bt stop </dev/null 8>&- 9>&-
         if [[ -d $root ]]; then mv "$root" "$stage/failed-panel"; fi
         if [[ -d $stage/previous ]]; then mv "$stage/previous" "$root"; fi
         for f in /etc/init.d/bt /usr/bin/bt /usr/bin/btpython /usr/bin/btpip /etc/systemd/system/btpanel.service; do
@@ -568,7 +568,7 @@ rollback() {
             fi
         done
         if [[ -d /run/systemd/system ]]; then systemctl daemon-reload; fi
-        if [[ $existing == 1 && -x /etc/init.d/bt ]]; then /etc/init.d/bt start 8>&- 9>&-; fi
+        if [[ $existing == 1 && -x /etc/init.d/bt ]]; then /etc/init.d/bt start </dev/null 8>&- 9>&-; fi
         echo "安装未完成，请核查回滚状态，保留现场 $stage" >&2
     elif [[ $rc != 0 && $switched == 0 ]]; then
         if [[ -n $runtime ]]; then rm -rf -- "$runtime"; fi
@@ -591,8 +591,8 @@ deploy() {
         fi
         exec 8>"$root/.open-panel.lock"
         flock -n 8 || die '已有面板升级任务'
-        /etc/init.d/bt stop 8>&- 9>&-
-        mv "$root" "$stage/previous" || { /etc/init.d/bt start 8>&- 9>&-; die "无法备份旧面板"; }
+        /etc/init.d/bt stop </dev/null 8>&- 9>&-
+        mv "$root" "$stage/previous" || { /etc/init.d/bt start </dev/null 8>&- 9>&-; die "无法备份旧面板"; }
     fi
     switched=1
     if [[ $existing == 1 ]]; then
@@ -614,7 +614,7 @@ deploy() {
     ln -sfn "$root/pyenv/bin/pip" /usr/bin/btpip
     export PATH="$root/pyenv/bin:$PATH"
     configure_panel
-    (umask 022; /etc/init.d/bt start 8>&- 9>&-)
+    (umask 022; /etc/init.d/bt start </dev/null 8>&- 9>&-)
     local ok=0 scheme=http
     if [[ $tls == 1 ]]; then scheme=https; fi
     for i in {1..20}; do
@@ -685,10 +685,10 @@ main() {
     if [[ -n $user ]]; then
         [[ $user =~ ^[a-zA-Z0-9_-]{5,64}$ && $user != admin ]] || die '面板用户名无效'
     fi
-    if [[ $yes == 0 && ( -z $entry || ${PANEL_REMOTE_ONLY:-0} == 1 ) ]]; then
-        if ( : </dev/tty ) 2>/dev/null; then
-            exec </dev/tty
-        elif [[ $existing == 1 ]]; then
+    local prompt_input=/dev/tty
+    if [[ -t 0 ]]; then prompt_input=/dev/stdin; fi
+    if [[ $yes == 0 ]] && ! ( : <"$prompt_input" ) 2>/dev/null; then
+        if [[ $existing == 1 ]]; then
             die '检测到已有面板，无终端重装须显式传入 -y'
         else
             echo '标准输入安装，无交互终端，使用新装默认配置'
@@ -696,10 +696,10 @@ main() {
         fi
     fi
     if [[ $yes == 0 ]]; then
-        read -rp "安装到 $root（已有面板将在切换时重启）？[y/N] " confirm
+        read -rp "安装到 $root（已有面板将在切换时重启）？[y/N] " confirm <"$prompt_input"
         [[ $confirm == y ]] || exit 1
         if [[ -z $tls ]]; then
-            IFS= read -rp '开启 SSL？[y/N] ' reply || reply=
+            IFS= read -rp '开启 SSL？[y/N] ' reply <"$prompt_input" || reply=
             if [[ $reply == [yY] ]]; then tls=1; else tls=0; fi
         fi
     fi
@@ -725,4 +725,5 @@ main() {
 }
 if [[ -z ${BASH_SOURCE[0]:-} || ${BASH_SOURCE[0]:-} == "$0" ]]; then
     main "$@"
+    exit $?
 fi
