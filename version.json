@@ -1,9 +1,9 @@
 {
-  "version": "7.7.6",
-  "uptime": 1798790372,
-  "updateMsg": "隔离 HTTP 模式 Cookie 名称避免与旧 HTTPS 宝塔 Secure Cookie 冲突、修复 jobs.py 解析浮点 uptime 启动报错、修正极速模式安装提示文案。",
+  "version": "7.7.7",
+  "uptime": 1798791368,
+  "updateMsg": "将网站监控报表（total 6.9）归类为免费软件集成至「运行环境」，支持面板后台零 bt.cn 依赖一键安装与卸载，内置 LuaJIT lsqlite3 编译及兼容修复。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "cebe34851fc75427d03187113a8933921095dfd580dfc49bc1692cf2357f821a",
+  "sha256": "b6a2a187327d14df740cfe459fd26c3753a78fb8fedca4e4df1cb37c525600e4",
   "is_beta": 0,
   "force": false
 }

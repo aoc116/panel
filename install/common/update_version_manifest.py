@@ -16,7 +16,7 @@ import panel_upgrade as upgrade
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--message', help='覆盖默认更新说明',
-                        default="隔离 HTTP 模式 Cookie 名称避免与旧 HTTPS 宝塔 Secure Cookie 冲突、修复 jobs.py 解析浮点 uptime 启动报错、修正极速模式安装提示文案。")
+                        default="将网站监控报表（total 6.9）归类为免费软件集成至「运行环境」，支持面板后台零 bt.cn 依赖一键安装与卸载，内置 LuaJIT lsqlite3 编译及兼容修复。")
     args = parser.parse_args()
     dest = ROOT / 'version.json'
     package = ROOT / 'install/src/panel6.zip'

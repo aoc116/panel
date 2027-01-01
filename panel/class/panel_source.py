@@ -123,22 +123,24 @@ def recommended(local):
     if not local:
         return seed
     known = {row['name']: row for row in seed['list']}
+    # The shipped recommendation owns all metadata, including category and price.
+    # Retain newer patch numbers only for unpinned branches of existing runtimes.
+    other = []
     for row in local['list']:
-        if row.get('type') != 5 or row['name'] not in known:
+        name = row['name']
+        if name not in known:
+            other.append(row)
             continue
-        template = known.pop(row['name'])
-        if row['name'] in ('redis', 'memcached'):
-            row.update(template)
-        else:
-            current = {v.get('m_version'): v for v in row.get('versions', []) if isinstance(v, dict)}
-            for v in template['versions']:
-                old = current.get(v['m_version'], {})
-                patch = old.get('version', '')
-                if isinstance(patch, str) and re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){0,2}', patch):
-                    if tuple(map(int, patch.split('.'))) > tuple(map(int, v['version'].split('.'))):
-                        v['version'] = patch
-            row['versions'] = template['versions']
-    local['list'].extend(known.values())
+        if row.get('type') != 5 or name in ('redis', 'memcached', 'total'):
+            continue
+        current = {v.get('m_version'): v for v in (row.get('versions') or [])
+                   if isinstance(v, dict) and isinstance(v.get('m_version'), str)}
+        for v in known[name]['versions']:
+            patch = current.get(v['m_version'], {}).get('version', '')
+            if isinstance(patch, str) and re.fullmatch(r'[0-9]{1,5}(?:\.[0-9]{1,5}){0,2}', patch):
+                if tuple(map(int, patch.split('.'))) > tuple(map(int, v['version'].split('.'))):
+                    v['version'] = patch
+    local['list'] = list(known.values()) + other
     return local
 
 

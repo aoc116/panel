@@ -430,6 +430,44 @@
         }
       ],
       "endtime": 999999999999
+    },
+    {
+      "id": 34,
+      "os": "Linux",
+      "pid": 0,
+      "type": 5,
+      "sort": 120,
+      "price": 0,
+      "name": "total",
+      "title": "网站监控报表",
+      "panel_pro": 1,
+      "panel_ltd": 1,
+      "panel_free": 1,
+      "panel_test": 1,
+      "ps": "实时精确统计网站流量、IP、UV、PV、请求、蜘蛛等数据",
+      "version": "0",
+      "s_version": "0",
+      "manager_version": "1",
+      "c_manager_version": "1",
+      "dependnet": "",
+      "mutex": "",
+      "install_checks": "/www/server/panel/plugin/total/info.json",
+      "uninsatll_checks": "/www/server/panel/plugin/total",
+      "compile_args": 0,
+      "version_coexist": 0,
+      "count": 0,
+      "endtime": 999999999999,
+      "versions": [
+        {
+          "m_version": "6.9",
+          "version": "0",
+          "dependnet": "",
+          "mem_limit": 32,
+          "cpu_limit": 1,
+          "os_limit": 0,
+          "update_msg": ""
+        }
+      ]
     }
   ],
   "pro": -1,
