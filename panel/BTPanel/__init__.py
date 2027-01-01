@@ -112,7 +112,7 @@ app.config['SESSION_PERMANENT'] = True
 app.config['SESSION_USE_SIGNER'] = True
 app.config['SESSION_KEY_PREFIX'] = 'BT_:'
 # An HTTP response cannot overwrite an existing Secure cookie.
-_cookie_suffix = '_ssl' if app.config['SSL'] else ''
+_cookie_suffix = '_ssl' if app.config['SSL'] else '_http'
 app.config['SESSION_COOKIE_NAME'] = public.md5(uuid.UUID(int=uuid.getnode()).hex[-12:]) + _cookie_suffix
 REQUEST_TOKEN_COOKIE = 'request_token' + _cookie_suffix
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)

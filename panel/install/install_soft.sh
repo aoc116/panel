@@ -19,8 +19,8 @@ case "$name" in
     memcached) sha=24f144973a18517a955be71405fb77dd7d88e3e7b361fe2a3e1e53eaf5044b38 ;;
     *) echo "Unsupported runtime: $name" >&2; exit 2 ;;
 esac
-if [[ $1 == 1 || $1 == 4 ]]; then
-    echo "极速模式暂无匹配二进制包，自动切换到源码编译或系统包安装。"
+if [[ $2 != uninstall && ( $1 == 1 || $1 == 4 ) ]]; then
+    echo "极速模式：优先尝试预编译二进制包，未命中时自动回退源码编译。"
 fi
 work=$(mktemp -d /var/tmp/install-soft.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT

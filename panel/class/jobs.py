@@ -183,8 +183,11 @@ def write_run_script_log(_log,rn='\n'):
 def run_script():
     run_tip = '/dev/shm/bt.pl'
     if os.path.exists(run_tip): return
+    try:
+        uptime = int(float(public.readFile('/proc/uptime').split()[0]))
+    except (OSError, AttributeError, IndexError, TypeError, ValueError, OverflowError):
+        return
     public.writeFile(run_tip,str(time.time()))
-    uptime = int(public.readFile('/proc/uptime').split()[0])
     if uptime > 1800: return
     run_config ='/www/server/panel/data/run_config'
     script_logs = '/www/server/panel/logs/script_logs'

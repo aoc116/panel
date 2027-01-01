@@ -16,7 +16,7 @@ import panel_upgrade as upgrade
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--message', help='覆盖默认更新说明',
-                        default='修复预编译安装 Nginx 时 LUAJIT_LIB 未定义报错、修复 CentOS 8 编译 PHP 8.3 IFUNC 链接错误、补齐 public.get_glibc_version() 兼容插件。')
+                        default="隔离 HTTP 模式 Cookie 名称避免与旧 HTTPS 宝塔 Secure Cookie 冲突、修复 jobs.py 解析浮点 uptime 启动报错、修正极速模式安装提示文案。")
     args = parser.parse_args()
     dest = ROOT / 'version.json'
     package = ROOT / 'install/src/panel6.zip'

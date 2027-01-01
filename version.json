@@ -1,9 +1,9 @@
 {
-  "version": "7.7.5",
-  "uptime": 1798781264,
-  "updateMsg": "修复预编译安装 Nginx 时 LUAJIT_LIB 未定义报错、修复 CentOS 8 编译 PHP 8.3 IFUNC 链接错误、补齐 public.get_glibc_version() 兼容插件。",
+  "version": "7.7.6",
+  "uptime": 1798790372,
+  "updateMsg": "隔离 HTTP 模式 Cookie 名称避免与旧 HTTPS 宝塔 Secure Cookie 冲突、修复 jobs.py 解析浮点 uptime 启动报错、修正极速模式安装提示文案。",
   "downUrl": "https://raw.githubusercontent.com/aoc116/panel/main/install/src/panel6.zip",
-  "sha256": "40149df7d840990e26466e862a0aee1c5d85b618cbca8a9405e59fb22f99afcd",
+  "sha256": "cebe34851fc75427d03187113a8933921095dfd580dfc49bc1692cf2357f821a",
   "is_beta": 0,
   "force": false
 }
